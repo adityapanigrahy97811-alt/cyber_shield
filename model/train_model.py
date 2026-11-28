@@ -8,6 +8,8 @@ Also trains an Isolation Forest for anomaly detection.
 import os
 import re
 import json
+from collections import Counter
+import ipaddress
 import pandas as pd
 import numpy as np
 from sklearn.model_selection import train_test_split
@@ -47,50 +49,58 @@ SUSPICIOUS_TLDS = [
 def extract_features(url):
     """Extract numerical features from a URL for ML prediction."""
     features = {}
+    raw_url = str(url).strip()
 
+    # Parse URL cleanly with fallback for scheme-less URLs
+    url_to_parse = raw_url if raw_url.startswith(('http://', 'https://')) else f'http://{raw_url}'
     try:
-        parsed = urlparse(url)
+        parsed = urlparse(url_to_parse)
     except Exception:
         parsed = None
 
     # 1. URL length
-    features['url_length'] = len(url)
+    features['url_length'] = len(raw_url)
 
     # 2. Number of dots
-    features['num_dots'] = url.count('.')
+    features['num_dots'] = raw_url.count('.')
 
     # 3. Number of hyphens
-    features['num_hyphens'] = url.count('-')
+    features['num_hyphens'] = raw_url.count('-')
 
     # 4. Number of underscores
-    features['num_underscores'] = url.count('_')
+    features['num_underscores'] = raw_url.count('_')
 
     # 5. Number of slashes
-    features['num_slashes'] = url.count('/')
+    features['num_slashes'] = raw_url.count('/')
 
     # 6. Number of question marks
-    features['num_question_marks'] = url.count('?')
+    features['num_question_marks'] = raw_url.count('?')
 
     # 7. Number of ampersands
-    features['num_ampersands'] = url.count('&')
+    features['num_ampersands'] = raw_url.count('&')
 
     # 8. Number of equals signs
-    features['num_equals'] = url.count('=')
+    features['num_equals'] = raw_url.count('=')
 
     # 9. Number of '@' symbols (common in phishing)
-    features['num_at_symbols'] = url.count('@')
+    features['num_at_symbols'] = raw_url.count('@')
 
     # 10. HTTPS usage (1 = https, 0 = http)
-    features['is_https'] = 1 if url.startswith('https') else 0
+    features['is_https'] = 1 if raw_url.lower().startswith('https://') else 0
 
     # 11. Has IP address instead of domain
-    features['has_ip_address'] = 1 if re.search(
-        r'\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}', url
-    ) else 0
+    has_ip = 0
+    if parsed and parsed.hostname:
+        try:
+            ipaddress.ip_address(parsed.hostname)
+            has_ip = 1
+        except ValueError:
+            has_ip = 0
+    features['has_ip_address'] = has_ip
 
-    # 12. Domain length
-    if parsed and parsed.netloc:
-        features['domain_length'] = len(parsed.netloc)
+    # 12. Domain length (hostname only, excludes port)
+    if parsed and parsed.hostname:
+        features['domain_length'] = len(parsed.hostname)
     else:
         features['domain_length'] = 0
 
@@ -100,36 +110,40 @@ def extract_features(url):
     else:
         features['path_length'] = 0
 
-    # 14. Number of subdomains
-    if parsed and parsed.netloc:
-        features['num_subdomains'] = len(parsed.netloc.split('.')) - 2
+    # 14. Number of subdomains (guaranteed >= 0, handles multi-part ccTLDs)
+    if parsed and parsed.hostname and not has_ip:
+        parts = parsed.hostname.split('.')
+        cctlds = {'.co.uk', '.com.au', '.co.in', '.gov.in', '.org.uk', '.ac.uk', '.co.jp', '.com.br'}
+        has_cctld = any(parsed.hostname.lower().endswith(c) for c in cctlds)
+        min_parts = 3 if has_cctld else 2
+        features['num_subdomains'] = max(0, len(parts) - min_parts)
     else:
         features['num_subdomains'] = 0
 
     # 15. Contains suspicious keywords
-    url_lower = url.lower()
+    url_lower = raw_url.lower()
     features['num_suspicious_keywords'] = sum(
         1 for kw in SUSPICIOUS_KEYWORDS if kw in url_lower
     )
 
-    # 16. Has suspicious TLD
-    features['has_suspicious_tld'] = 1 if any(
-        url_lower.endswith(tld) or tld + '/' in url_lower
-        for tld in SUSPICIOUS_TLDS
-    ) else 0
+    # 16. Has suspicious TLD (evaluates hostname suffix, immune to query params)
+    has_sus_tld = 0
+    if parsed and parsed.hostname:
+        host_lower = parsed.hostname.lower()
+        has_sus_tld = 1 if any(host_lower.endswith(tld) for tld in SUSPICIOUS_TLDS) else 0
+    features['has_suspicious_tld'] = has_sus_tld
 
     # 17. Number of digits in URL
-    features['num_digits'] = sum(c.isdigit() for c in url)
+    features['num_digits'] = sum(c.isdigit() for c in raw_url)
 
     # 18. Number of special characters
     features['num_special_chars'] = sum(
-        not c.isalnum() and c not in ':/.-_' for c in url
+        not c.isalnum() and c not in ':/.-_' for c in raw_url
     )
 
-    # 19. URL entropy (randomness measure)
-    from collections import Counter
-    char_counts = Counter(url)
-    url_len = len(url) if len(url) > 0 else 1
+    # 19. URL entropy (Shannon randomness measure)
+    char_counts = Counter(raw_url)
+    url_len = len(raw_url) if len(raw_url) > 0 else 1
     features['url_entropy'] = -sum(
         (count / url_len) * np.log2(count / url_len)
         for count in char_counts.values()

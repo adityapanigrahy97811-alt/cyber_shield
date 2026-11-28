@@ -1,54 +1,191 @@
 {% extends "layout.html" %}
 
-{% block title %}CyberShield | Scan Logs{% endblock %}
+{% block title %}CyberShield | Forensic Scan Logs{% endblock %}
+{% block meta %}<meta name="description" content="CyberShield - Complete forensic scan history with filtering, pagination, and XAI inspection">{% endblock %}
 
 {% block content %}
 <main class="main-content">
     <div class="page-header slide-up">
-        <h2><span class="icon">📋</span> Scan Logs</h2>
-        <p>Complete history of all URL scans with filtering and export capabilities</p>
+        <h2><span class="icon">📋</span> Forensic Scan Logs</h2>
+        <p>Complete historical URL audit trail with server-side pagination, category filtering, and deep forensic inspection</p>
     </div>
 
-    <!-- Toolbar -->
-    <div class="logs-toolbar slide-up">
-        <input type="text" class="logs-search" id="logSearch" 
-               placeholder="🔍 Search logs by URL or prediction..." oninput="filterLogs()">
-        <div class="logs-actions">
-            <a href="/api/logs/export" class="btn btn-primary" id="exportBtn">📥 Export CSV</a>
-            <button class="btn btn-danger" onclick="confirmClearAll()">🗑️ Clear All</button>
+    <!-- Filter & Search Toolbar -->
+    <div class="card slide-up" style="margin-bottom: 24px; padding: 20px;">
+        <div style="display: flex; flex-direction: column; gap: 16px;">
+            <!-- Category Pills & Search Row -->
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+                <div class="filter-pills" id="categoryPills">
+                    <button class="filter-pill active" onclick="setCategory('all', this)">All Scans</button>
+                    <button class="filter-pill safe" onclick="setCategory('safe', this)">✅ Safe</button>
+                    <button class="filter-pill suspicious" onclick="setCategory('suspicious', this)">⚠️ Suspicious</button>
+                    <button class="filter-pill malicious" onclick="setCategory('malicious', this)">🚨 Malicious</button>
+                </div>
+
+                <div class="logs-actions">
+                    <a href="/api/logs/export" class="btn btn-primary" id="exportBtn">📥 Export CSV</a>
+                    <button class="btn btn-danger" onclick="confirmClearAll()">🗑️ Clear History</button>
+                </div>
+            </div>
+
+            <!-- Date Range, Search & Sort Row -->
+            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; border-top: 1px solid var(--border-color); padding-top: 14px;">
+                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <input type="text" class="logs-search" id="logSearch" style="width: 260px;"
+                           placeholder="🔍 Search URL or keyword..." oninput="debounceSearch()">
+                    
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                        <span style="font-size: 0.8rem; color: var(--text-muted);">From:</span>
+                        <input type="date" class="date-input" id="startDate" onchange="applyFilters()">
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                        <span style="font-size: 0.8rem; color: var(--text-muted);">To:</span>
+                        <input type="date" class="date-input" id="endDate" onchange="applyFilters()">
+                    </div>
+                </div>
+
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <select class="date-input" id="sortOrder" onchange="applyFilters()">
+                        <option value="desc">⬇ Newest First</option>
+                        <option value="asc">⬆ Oldest First</option>
+                    </select>
+
+                    <select class="date-input" id="pageSize" onchange="changeLimit(this.value)">
+                        <option value="10">10 / page</option>
+                        <option value="25" selected>25 / page</option>
+                        <option value="50">50 / page</option>
+                    </select>
+
+                    <button class="btn btn-secondary" style="padding: 7px 12px; font-size: 0.85rem;" onclick="resetFilters()">
+                        Reset
+                    </button>
+                </div>
+            </div>
         </div>
     </div>
 
-    <!-- Logs Table -->
+    <!-- Logs Table Container -->
     <div class="card slide-up">
         <div class="table-container">
             <table>
                 <thead>
                     <tr>
                         <th>#</th>
-                        <th>URL</th>
-                        <th>Prediction</th>
+                        <th>Target URL</th>
+                        <th>Verdict</th>
                         <th>Risk Score</th>
                         <th>Confidence</th>
                         <th>Anomaly</th>
                         <th>Timestamp</th>
-                        <th>Action</th>
+                        <th style="text-align: right;">Forensics & Actions</th>
                     </tr>
                 </thead>
-                <tbody id="logsBody"></tbody>
+                <tbody id="logsBody">
+                    <tr>
+                        <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 32px;">
+                            Loading scan logs...
+                        </td>
+                    </tr>
+                </tbody>
             </table>
+        </div>
+
+        <!-- Server-side Pagination Bar -->
+        <div class="pagination-container" id="paginationBar">
+            <div class="page-info" id="pageInfo">
+                Showing page 1 of 1 (0 total records)
+            </div>
+            <div style="display: flex; gap: 8px;">
+                <button class="page-btn" id="prevBtn" onclick="changePage(-1)" disabled>← Previous</button>
+                <button class="page-btn" id="nextBtn" onclick="changePage(1)" disabled>Next →</button>
+            </div>
         </div>
     </div>
 </main>
 
-<!-- Confirm Modal -->
+<!-- Forensic Log Details Modal -->
+<div class="modal-overlay" id="logDetailModal">
+    <div class="modal-content modal-large">
+        <div class="modal-header-flex">
+            <div>
+                <h3 style="margin: 0; font-family: 'Orbitron', sans-serif; font-size: 1.15rem; color: var(--cyan);">
+                    🔬 Forensic URL Inspection
+                </h3>
+                <span id="modalTimestamp" style="font-size: 0.8rem; color: var(--text-muted); font-family: 'Share Tech Mono', monospace;"></span>
+            </div>
+            <button class="modal-close-btn" onclick="closeDetailModal()">&times;</button>
+        </div>
+
+        <div style="margin-bottom: 16px;">
+            <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px;">Target URL</div>
+            <div id="modalUrl" style="word-break: break-all; font-family: 'Share Tech Mono', monospace; font-size: 0.95rem; color: var(--text-primary); background: rgba(0,0,0,0.3); padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);"></div>
+        </div>
+
+        <!-- Metric Badges Row -->
+        <div class="result-metrics" style="margin-bottom: 16px;">
+            <div class="metric-box" style="padding: 14px;">
+                <div class="metric-label">Verdict</div>
+                <div id="modalVerdictBadge" style="margin-top: 6px;"></div>
+            </div>
+            <div class="metric-box" style="padding: 14px;">
+                <div class="metric-label">Risk Score</div>
+                <div id="modalRiskScore" class="metric-value" style="font-size: 1.6rem; color: var(--cyan);">—</div>
+            </div>
+            <div class="metric-box" style="padding: 14px;">
+                <div class="metric-label">Confidence</div>
+                <div id="modalConfidence" class="metric-value" style="font-size: 1.6rem; color: var(--magenta);">—</div>
+            </div>
+            <div class="metric-box" style="padding: 14px;">
+                <div class="metric-label">Anomaly Status</div>
+                <div id="modalAnomaly" style="font-size: 1.1rem; margin-top: 6px;">—</div>
+            </div>
+        </div>
+
+        <!-- Explainable AI (XAI) Breakdown -->
+        <div class="card" style="margin-bottom: 16px; background: rgba(15, 21, 37, 0.7);">
+            <div class="card-header" style="font-size: 0.95rem;">🧠 XAI Feature Attribution Narrative</div>
+            <div class="narrative-box" id="modalNarrative" style="margin-bottom: 12px;"></div>
+            <div class="table-container">
+                <table class="factors-table">
+                    <thead>
+                        <tr>
+                            <th>Feature</th>
+                            <th>Value</th>
+                            <th>Impact</th>
+                            <th>Reason</th>
+                        </tr>
+                    </thead>
+                    <tbody id="modalFactorsBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Threat Intelligence Profile -->
+        <div class="card" style="margin-bottom: 16px; background: rgba(15, 21, 37, 0.7);">
+            <div class="card-header" style="font-size: 0.95rem;">🌐 Threat Intelligence & Host Profile</div>
+            <div class="threat-intel-grid" id="modalThreatIntelGrid"></div>
+        </div>
+
+        <!-- 20 Extracted Features Grid -->
+        <div class="card" style="background: rgba(15, 21, 37, 0.7);">
+            <div class="card-header" style="font-size: 0.95rem;">📋 All 20 Extracted URL Features</div>
+            <div class="features-grid" id="modalFeaturesGrid"></div>
+        </div>
+
+        <div style="margin-top: 20px; text-align: right;">
+            <button class="btn btn-secondary" onclick="closeDetailModal()">Close Details</button>
+        </div>
+    </div>
+</div>
+
+<!-- Confirm Clear All Modal -->
 <div class="modal-overlay" id="confirmModal">
     <div class="modal-content">
-        <h3>⚠️ Confirm Action</h3>
-        <p>Are you sure you want to clear all logs?</p>
+        <h3>⚠️ Clear Entire Scan History?</h3>
+        <p>This action permanently removes all scan records, ML feature logs, and forensic explanations for your account.</p>
         <div class="modal-actions">
-            <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
-            <button class="btn btn-danger" onclick="clearAllLogs()">Yes, Clear All</button>
+            <button class="btn btn-secondary" onclick="closeConfirmModal()">Cancel</button>
+            <button class="btn btn-danger" onclick="clearAllLogs()">Yes, Delete History</button>
         </div>
     </div>
 </div>
@@ -56,43 +193,299 @@
 
 {% block scripts %}
 <script>
-    let allLogs = [];
-    async function loadLogs() {
-        try {
-            const res = await fetch('/api/logs');
-            allLogs = await res.json();
-            renderLogs(allLogs);
-        } catch (err) { }
+    let currentPage = 1;
+    let currentLimit = 25;
+    let currentCategory = 'all';
+    let currentSearch = '';
+    let currentSort = 'desc';
+    let currentStartDate = '';
+    let currentEndDate = '';
+    let searchDebounceTimeout = null;
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
     }
-    function renderLogs(logs) {
-        const tbody = document.getElementById('logsBody');
-        tbody.innerHTML = logs.map((log, i) => `
-            <tr class="fade-in">
-                <td>${logs.length - i}</td>
-                <td>${log.url}</td>
-                <td><span class="prediction-pill ${log.prediction}">${log.prediction}</span></td>
-                <td>${log.risk_score}</td>
-                <td>${log.confidence}%</td>
-                <td>${log.is_anomaly ? 'YES' : 'No'}</td>
-                <td>${log.scanned_at}</td>
-                <td><button class="delete-btn" onclick="deleteLog(${log.id})">🗑️</button></td>
-            </tr>
-        `).join('');
-    }
-    function filterLogs() {
-        const q = document.getElementById('logSearch').value.toLowerCase();
-        renderLogs(allLogs.filter(l => l.url.toLowerCase().includes(q) || l.prediction.includes(q)));
-    }
-    async function deleteLog(id) {
-        await fetch(`/api/logs/${id}`, { method: 'DELETE' });
+
+    function setCategory(cat, el) {
+        currentCategory = cat;
+        document.querySelectorAll('#categoryPills .filter-pill').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        if (el) el.classList.add('active');
+        currentPage = 1;
         loadLogs();
     }
-    function confirmClearAll() { document.getElementById('confirmModal').classList.add('active'); }
-    function closeModal() { document.getElementById('confirmModal').classList.remove('active'); }
-    async function clearAllLogs() {
-        await fetch('/api/logs/clear', { method: 'DELETE' });
-        loadLogs(); closeModal();
+
+    function debounceSearch() {
+        clearTimeout(searchDebounceTimeout);
+        searchDebounceTimeout = setTimeout(() => {
+            currentSearch = document.getElementById('logSearch').value.trim();
+            currentPage = 1;
+            loadLogs();
+        }, 300);
     }
+
+    function applyFilters() {
+        currentSort = document.getElementById('sortOrder').value;
+        currentStartDate = document.getElementById('startDate').value;
+        currentEndDate = document.getElementById('endDate').value;
+        currentPage = 1;
+        loadLogs();
+    }
+
+    function changeLimit(limit) {
+        currentLimit = parseInt(limit) || 25;
+        currentPage = 1;
+        loadLogs();
+    }
+
+    function changePage(delta) {
+        currentPage += delta;
+        loadLogs();
+    }
+
+    function resetFilters() {
+        document.getElementById('logSearch').value = '';
+        document.getElementById('startDate').value = '';
+        document.getElementById('endDate').value = '';
+        document.getElementById('sortOrder').value = 'desc';
+        document.getElementById('pageSize').value = '25';
+        currentSearch = '';
+        currentStartDate = '';
+        currentEndDate = '';
+        currentSort = 'desc';
+        currentLimit = 25;
+        setCategory('all', document.querySelector('#categoryPills .filter-pill'));
+    }
+
+    async function loadLogs() {
+        const tbody = document.getElementById('logsBody');
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--text-muted); padding: 30px;">Loading logs...</td></tr>`;
+
+        try {
+            const params = new URLSearchParams({
+                page: currentPage,
+                limit: currentLimit,
+                category: currentCategory,
+                sort: currentSort
+            });
+            if (currentSearch) params.set('q', currentSearch);
+            if (currentStartDate) params.set('start_date', currentStartDate);
+            if (currentEndDate) params.set('end_date', currentEndDate);
+
+            const res = await fetch(`/api/logs?${params.toString()}`);
+            if (!res.ok) throw new Error('Failed to load logs');
+            const data = await res.json();
+
+            renderLogsTable(data.logs || [], data.total || 0, data.page, data.pages);
+        } catch (err) {
+            tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--red); padding: 30px;">Failed to load logs from server.</td></tr>`;
+        }
+    }
+
+    function renderLogsTable(logs, total, page, totalPages) {
+        const tbody = document.getElementById('logsBody');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const pageInfo = document.getElementById('pageInfo');
+
+        pageInfo.textContent = `Showing Page ${page} of ${totalPages} (${total} total records)`;
+        prevBtn.disabled = page <= 1;
+        nextBtn.disabled = page >= totalPages;
+
+        if (logs.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="8" class="empty-state">
+                        <div class="empty-state-icon">📋</div>
+                        <div class="empty-state-text">No scan records match the current filter criteria.</div>
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        tbody.innerHTML = logs.map((log, index) => {
+            const rowNum = currentSort === 'desc' ? (total - ((page - 1) * currentLimit + index)) : ((page - 1) * currentLimit + index + 1);
+            return `
+                <tr class="fade-in">
+                    <td>${rowNum}</td>
+                    <td style="word-break: break-all; max-width: 340px;">
+                        ${escapeHtml(log.url)}
+                    </td>
+                    <td>
+                        <span class="prediction-pill ${escapeHtml(log.prediction)}">${escapeHtml(log.prediction)}</span>
+                    </td>
+                    <td><strong>${log.risk_score}</strong>/100</td>
+                    <td>${log.confidence}%</td>
+                    <td>${log.is_anomaly ? '<span class="anomaly-badge">⚡ YES</span>' : '<span style="color:var(--text-muted)">No</span>'}</td>
+                    <td style="white-space: nowrap;">${escapeHtml(log.scanned_at)}</td>
+                    <td style="text-align: right; white-space: nowrap;">
+                        <button class="btn btn-secondary" style="padding: 5px 10px; font-size: 0.75rem; margin-right: 6px;"
+                                onclick="viewLogDetail(${log.id})">
+                            🔍 Details
+                        </button>
+                        <button class="delete-btn" title="Delete Scan" onclick="deleteLog(${log.id})">
+                            🗑️
+                        </button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    async function viewLogDetail(logId) {
+        try {
+            const res = await fetch(`/api/logs/${logId}`);
+            if (!res.ok) {
+                showToast('Unable to fetch forensic details for this scan.', 'error');
+                return;
+            }
+            const log = await res.json();
+            
+            document.getElementById('modalTimestamp').textContent = `Scanned at: ${log.scanned_at} (ID #${log.id})`;
+            document.getElementById('modalUrl').textContent = log.url;
+            document.getElementById('modalVerdictBadge').innerHTML = `<span class="prediction-pill ${escapeHtml(log.prediction)}">${escapeHtml(log.prediction).toUpperCase()}</span>`;
+            document.getElementById('modalRiskScore').textContent = `${log.risk_score}/100`;
+            document.getElementById('modalConfidence').textContent = `${log.confidence}%`;
+            document.getElementById('modalAnomaly').innerHTML = log.is_anomaly
+                ? '<span class="anomaly-badge">⚡ ANOMALOUS URL PATTERN</span>'
+                : '<span style="color:var(--green)">Standard Distribution</span>';
+
+            // XAI
+            const narrativeBox = document.getElementById('modalNarrative');
+            const factorsBody = document.getElementById('modalFactorsBody');
+            if (log.explanation) {
+                narrativeBox.className = 'narrative-box ' + log.prediction;
+                narrativeBox.textContent = log.explanation.summary_narrative || log.explanation.narrative || 'Explainable AI explanation loaded.';
+                const topFactors = log.explanation.top_features || log.explanation.top_factors || [];
+                factorsBody.innerHTML = topFactors.map(f => {
+                    const isInc = f.direction === 'increases_malicious_prediction' || f.impact === 'increases_risk' || f.shap_value > 0;
+                    const featName = f.display_name || f.feature;
+                    return `
+                        <tr>
+                            <td><strong>${escapeHtml(featName)}</strong></td>
+                            <td style="font-family:'Share Tech Mono', monospace;">${escapeHtml(String(f.value))}</td>
+                            <td><span class="impact-badge ${isInc ? 'positive' : 'negative'}">${isInc ? '+' : '-'}${Math.abs(f.shap_value).toFixed(3)}</span></td>
+                            <td style="color:var(--text-secondary);">${escapeHtml(f.explanation || '')}</td>
+                        </tr>
+                    `;
+                }).join('');
+            } else {
+                narrativeBox.textContent = 'No XAI narrative available for this record.';
+                factorsBody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);">None available</td></tr>';
+            }
+
+            // Threat Intel
+            const intelGrid = document.getElementById('modalThreatIntelGrid');
+            if (log.threat_intel) {
+                const ti = log.threat_intel;
+                const isResolved = ti.dns_status === 'resolved' || ti.dns_resolved === true;
+                const ipVal = ti.primary_ip || (ti.resolved_ips && ti.resolved_ips[0]) || ti.ip_address || 'N/A';
+                const ipDisplay = isResolved ? ipVal : 'Unresolved / Offline';
+                const protoDisplay = ti.protocol ? escapeHtml(ti.protocol) : (ti.is_https ? '🔒 HTTPS' : '⚠️ HTTP');
+                intelGrid.innerHTML = `
+                    <div class="threat-intel-card">
+                        <span class="threat-intel-title">Host & Domain</span>
+                        <span class="threat-intel-value">${escapeHtml(ti.hostname || ti.domain || 'N/A')}</span>
+                    </div>
+                    <div class="threat-intel-card">
+                        <span class="threat-intel-title">Resolved IP</span>
+                        <span class="threat-intel-value">${escapeHtml(ipDisplay)}</span>
+                    </div>
+                    <div class="threat-intel-card">
+                        <span class="threat-intel-title">Protocol</span>
+                        <span class="threat-intel-value">${protoDisplay}</span>
+                    </div>
+                    <div class="threat-intel-card">
+                        <span class="threat-intel-title">TLD Risk</span>
+                        <span class="threat-intel-value">${escapeHtml(ti.tld_reputation || 'standard').toUpperCase()}</span>
+                    </div>
+                `;
+            } else {
+                intelGrid.innerHTML = '<div style="color:var(--text-muted);">No threat intelligence recorded for this scan.</div>';
+            }
+
+            // Features Grid
+            const featGrid = document.getElementById('modalFeaturesGrid');
+            featGrid.innerHTML = '';
+            if (log.features) {
+                for (const [key, value] of Object.entries(log.features)) {
+                    const tag = document.createElement('div');
+                    tag.className = 'feature-tag';
+                    const displayVal = typeof value === 'number' ? (Number.isInteger(value) ? value : value.toFixed(3)) : value;
+                    tag.innerHTML = `<span class="name">${escapeHtml(key)}</span><span class="value">${escapeHtml(String(displayVal))}</span>`;
+                    featGrid.appendChild(tag);
+                }
+            }
+
+            document.getElementById('logDetailModal').classList.add('active');
+        } catch (err) {
+            showToast('Failed to load scan forensic inspection modal.', 'error');
+        }
+    }
+
+    function closeDetailModal() {
+        document.getElementById('logDetailModal').classList.remove('active');
+    }
+
+    async function deleteLog(id) {
+        try {
+            const res = await fetch(`/api/logs/${id}`, { method: 'DELETE' });
+            if (res.ok) {
+                showToast('Scan log entry deleted.', 'info');
+                loadLogs();
+            } else {
+                showToast('Failed to delete scan log.', 'error');
+            }
+        } catch (err) {
+            showToast('Network error while deleting log.', 'error');
+        }
+    }
+
+    function confirmClearAll() {
+        document.getElementById('confirmModal').classList.add('active');
+    }
+
+    function closeConfirmModal() {
+        document.getElementById('confirmModal').classList.remove('active');
+    }
+
+    async function clearAllLogs() {
+        try {
+            const res = await fetch('/api/logs/clear', { method: 'DELETE' });
+            if (res.ok) {
+                showToast('All scan logs have been cleared.', 'success');
+                loadLogs();
+                closeConfirmModal();
+            } else {
+                showToast('Failed to clear logs.', 'error');
+            }
+        } catch (err) {
+            showToast('Error connecting to server.', 'error');
+        }
+    }
+
+    // Close modals on escape key
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            closeDetailModal();
+            closeConfirmModal();
+        }
+    });
+
+    // Close when clicking modal backdrop
+    document.getElementById('logDetailModal').addEventListener('click', (e) => {
+        if (e.target.id === 'logDetailModal') closeDetailModal();
+    });
+    document.getElementById('confirmModal').addEventListener('click', (e) => {
+        if (e.target.id === 'confirmModal') closeConfirmModal();
+    });
+
+    // Initial load
     loadLogs();
 </script>
 {% endblock %}

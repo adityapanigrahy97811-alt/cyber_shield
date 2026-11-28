@@ -1,47 +1,47 @@
 {
   "random_forest": {
-    "accuracy": 0.9772727272727273,
-    "precision": 0.95,
+    "accuracy": 1.0,
+    "precision": 1.0,
     "recall": 1.0,
-    "f1_score": 0.9743589743589743,
+    "f1_score": 1.0,
     "auc_roc": 1.0,
     "confusion_matrix": [
       [
-        24,
-        1
+        35,
+        0
       ],
       [
         0,
-        19
+        27
       ]
     ],
-    "train_size": 132,
-    "test_size": 44
+    "train_size": 186,
+    "test_size": 62
   },
   "logistic_regression": {
-    "accuracy": 0.9772727272727273
+    "accuracy": 1.0
   },
   "feature_importance": {
-    "path_length": 0.1737531210938416,
-    "is_https": 0.16461005429410006,
-    "num_slashes": 0.14840614386049672,
-    "url_length": 0.14592223304972082,
-    "num_subdomains": 0.11539563119284495,
-    "num_hyphens": 0.09678404886899715,
-    "has_suspicious_tld": 0.0667792291570438,
-    "domain_length": 0.03454941053887331,
-    "num_dots": 0.03310526858459363,
-    "num_suspicious_keywords": 0.015784360103011374,
-    "url_entropy": 0.004255223034164111,
-    "num_digits": 0.0004963631013103157,
-    "digit_ratio": 0.00015891312100218142,
-    "num_underscores": 0.0,
-    "num_question_marks": 0.0,
-    "num_ampersands": 0.0,
-    "num_equals": 0.0,
-    "num_at_symbols": 0.0,
-    "has_ip_address": 0.0,
-    "num_special_chars": 0.0
+    "has_suspicious_tld": 0.2153071718106301,
+    "num_suspicious_keywords": 0.1904831682652495,
+    "domain_length": 0.16592425618237525,
+    "num_hyphens": 0.0907947565232187,
+    "num_subdomains": 0.07864993390130973,
+    "url_length": 0.05297970358261037,
+    "url_entropy": 0.03658481661435197,
+    "num_dots": 0.03063575481338225,
+    "path_length": 0.029801007832123205,
+    "num_slashes": 0.02552772083298459,
+    "digit_ratio": 0.02406009179154521,
+    "has_ip_address": 0.02083391923030052,
+    "num_digits": 0.018365071359972132,
+    "is_https": 0.008970376542743519,
+    "num_special_chars": 0.007630921770650454,
+    "num_equals": 0.001675838281103807,
+    "num_question_marks": 0.0015970754088235673,
+    "num_underscores": 0.00017841525662517634,
+    "num_ampersands": 9.792505168947426e-18,
+    "num_at_symbols": 0.0
   },
   "feature_names": [
     "url_length",

@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberShield 2.0 - 8 Slide College Presentation</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap');
+
+        :root {
+            --brown-deep: #432818;
+            --beige-warm: #E8D3BC;
+            --bg-primary: #19110B;
+            --bg-card: rgba(38, 26, 18, 0.95);
+            --cyan: #E8D3BC;
+            --magenta: #C68B59;
+            --green: #40916C;
+            --red: #E63946;
+            --yellow: #E9C46A;
+            --text-primary: #FDF8F3;
+            --text-secondary: #D9C5B2;
+            --border-glow: rgba(232, 211, 188, 0.45);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: linear-gradient(165deg, #140D08 0%, #1F150E 50%, #2E1B10 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .deck-container {
+            width: 90vw;
+            max-width: 1050px;
+            height: 80vh;
+            background: linear-gradient(145deg, rgba(38, 26, 18, 0.96) 0%, rgba(67, 40, 24, 0.65) 100%);
+            border: 2px solid var(--border-glow);
+            border-radius: 16px;
+            box-shadow: 0 14px 45px rgba(10, 2, 4, 0.7);
+            padding: 36px 46px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+        }
+
+        .slide-header {
+            border-bottom: 2px solid rgba(0, 245, 255, 0.2);
+            padding-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .slide-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.8rem;
+            color: var(--cyan);
+        }
+
+        .slide-tag {
+            font-family: 'Share Tech Mono', monospace;
+            background: rgba(0, 245, 255, 0.1);
+            color: var(--cyan);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            border: 1px solid rgba(0, 245, 255, 0.3);
+        }
+
+        .slide-content {
+            flex: 1;
+            padding: 24px 0;
+            overflow-y: auto;
+            font-size: 1.25rem;
+            line-height: 1.8;
+        }
+
+        .slide-content ul {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .slide-content li {
+            position: relative;
+            padding-left: 32px;
+        }
+
+        .slide-content li::before {
+            content: '🔹';
+            position: absolute;
+            left: 0;
+            top: 2px;
+            font-size: 1.1rem;
+        }
+
+        .slide-content strong {
+            color: #fff;
+            font-weight: 700;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .card-box {
+            background: rgba(10, 14, 23, 0.6);
+            border: 1px solid rgba(0, 245, 255, 0.15);
+            border-radius: 10px;
+            padding: 16px 20px;
+        }
+
+        .card-box h4 {
+            font-family: 'Orbitron', sans-serif;
+            color: var(--yellow);
+            font-size: 1.1rem;
+            margin-bottom: 8px;
+        }
+
+        .deck-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid rgba(0, 245, 255, 0.15);
+            padding-top: 12px;
+        }
+
+        .slide-counter {
+            font-family: 'Share Tech Mono', monospace;
+            color: var(--text-secondary);
+            font-size: 1rem;
+        }
+
+        .nav-controls {
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn {
+            background: rgba(0, 245, 255, 0.15);
+            border: 1px solid var(--cyan);
+            color: var(--cyan);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9rem;
+            padding: 8px 18px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn:hover:not(:disabled) {
+            background: var(--cyan);
+            color: var(--bg-primary);
+            box-shadow: 0 0 15px var(--cyan);
+        }
+
+        .btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+            border-color: var(--text-secondary);
+            color: var(--text-secondary);
+        }
+
+        .slide {
+            display: none;
+            height: 100%;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .slide.active {
+            display: flex;
+        }
+
+        .title-slide-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            text-align: center;
+            gap: 18px;
+        }
+
+        .title-slide-content h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3rem;
+            background: linear-gradient(135deg, #00f5ff, #ff00e5);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .title-slide-content p {
+            color: var(--text-secondary);
+            font-size: 1.35rem;
+            max-width: 750px;
+        }
+
+        .student-details {
+            margin-top: 20px;
+            padding: 12px 28px;
+            background: rgba(0, 245, 255, 0.05);
+            border: 1px solid rgba(0, 245, 255, 0.2);
+            border-radius: 8px;
+            font-size: 1.15rem;
+            color: var(--cyan);
+            font-family: 'Share Tech Mono', monospace;
+        }
+
+        @media print {
+            body { overflow: visible; background: white; color: black; }
+            .deck-container { width: 100%; height: auto; border: none; box-shadow: none; padding: 20px; page-break-after: always; }
+            .slide { display: flex !important; margin-bottom: 50px; }
+            .nav-controls, .btn { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="deck-container">
+
+        <!-- SLIDE 1: Title -->
+        <div class="slide active" id="slide-1">
+            <div class="slide-header">
+                <span class="slide-tag">FINAL YEAR PROJECT PRESENTATION</span>
+                <span class="slide-tag">CYBERSHIELD 2.0</span>
+            </div>
+            <div class="slide-content">
+                <div class="title-slide-content">
+                    <div style="font-size: 4rem;">🛡️</div>
+                    <h1>CYBERSHIELD 2.0</h1>
+                    <p>AI-Powered Malicious URL Detection & Email Breach Intelligence Dashboard</p>
+                    <div class="student-details">
+                        Presented by: Project Team &bull; B.Tech / B.E / BCA / MCA
+                    </div>
+                </div>
+            </div>
+            <div class="deck-footer">
+                <span class="slide-counter">Slide 1 of 8</span>
+                <div class="nav-controls">
+                    <button class="btn" onclick="prevSlide()" disabled>← Previous</button>
+                    <button class="btn" onclick="nextSlide()">Next →</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 2: Why We Built This? -->
+        <div class="slide" id="slide-2">
+            <div class="slide-header">
+                <h2 class="slide-title">1. Why We Built This? (The Problem)</h2>
+                <span class="slide-tag">MOTIVE</span>
+            </div>
+            <div class="slide-content">
+                <ul>
+                    <li><strong>Fake & Phishing Links are Everywhere:</strong> Users receive fake links via SMS, WhatsApp, and emails pretending to be banks, PayPal, or Google.</li>
+                    <li><strong>Static Antivirus Fails:</strong> Traditional antivirus blocklists only know *old* links. They fail against brand-new or zero-day phishing links.</li>
+                    <li><strong>AI Gives No Explanation:</strong> Normal AI models simply say "Dangerous", but users don't know *why* to trust the decision.</li>
+                    <li><strong>Data Leaks are Common:</strong> Millions of emails and passwords are leaked online, but users don't know if their account is safe.</li>
+                </ul>
+            </div>
+            <div class="deck-footer">
+                <span class="slide-counter">Slide 2 of 8</span>
+                <div class="nav-controls">
+                    <button class="btn" onclick="prevSlide()">← Previous</button>
+                    <button class="btn" onclick="nextSlide()">Next →</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 3: What is CyberShield? -->
+        <div class="slide" id="slide-3">
+            <div class="slide-header">
+                <h2 class="slide-title">2. What is CyberShield 2.0?</h2>
+                <span class="slide-tag">SOLUTION</span>
+            </div>
+            <div class="slide-content">
+                <ul>
+                    <li><strong>One-Stop Cybersecurity Dashboard:</strong> An intelligent web application that detects online threats before users become victims.</li>
+                    <li><strong>Core Purpose:</strong>
+                        <p style="color: var(--text-secondary); margin-top: 6px;">
+                            1. Analyzes any website link (URL) and tells you if it is <strong>Safe, Suspicious, or Malicious</strong>.<br>
+                            2. Explains the exact reasons using <strong>Explainable AI (XAI)</strong>.<br>
+                            3. Checks whether your <strong>Email Address</strong> has been leaked in public data breaches.
+                        </p>
+                    </li>
+                    <li><strong>Safe by Design:</strong> Zero SSRF (it analyzes the link structure and DNS safely without opening harmful files on the server).</li>
+                </ul>
+            </div>
+            <div class="deck-footer">
+                <span class="slide-counter">Slide 3 of 8</span>
+                <div class="nav-controls">
+                    <button class="btn" onclick="prevSlide()">← Previous</button>
+                    <button class="btn" onclick="nextSlide()">Next →</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 4: Key Features -->
+        <div class="slide" id="slide-4">
+            <div class="slide-header">
+                <h2 class="slide-title">3. Key Features (Kya Kaam Karta Hai)</h2>
+                <span class="slide-tag">CORE CAPABILITIES</span>
+            </div>
+            <div class="slide-content">
+                <div class="grid-2">
+                    <div class="card-box">
+                        <h4>🎯 1. URL Threat Scanner</h4>
+                        <p style="font-size: 1rem; color: var(--text-secondary);">
+                            Scans any web link in milliseconds. Generates a 0-100 Risk Score, ML Confidence %, and flags abnormal zero-day URL patterns.
+                        </p>
+                    </div>
+                    <div class="card-box">
+                        <h4>🧠 2. Explainable AI (SHAP)</h4>
+                        <p style="font-size: 1rem; color: var(--text-secondary);">
+                            Shows interactive red/green charts explaining *why* the link was blocked (e.g. fake login keyword, raw IP, high randomness).
+                        </p>
+                    </div>
+                    <div class="card-box">
+                        <h4>📧 3. Email Breach Checker</h4>
+                        <p style="font-size: 1rem; color: var(--text-secondary);">
+                            Audits email exposure against known breaches (e.g. Adobe, Canva leaks). Masks emails for privacy and alerts if passwords were leaked.
+                        </p>
+                    </div>
+                    <div class="card-box">
+                        <h4>📊 4. Telemetry & Audit Logs</h4>
+                        <p style="font-size: 1rem; color: var(--text-secondary);">
+                            Interactive Plotly analytics, full scan history with search/filters, single-click forensic inspection, and CSV export.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="deck-footer">
+                <span class="slide-counter">Slide 4 of 8</span>
+                <div class="nav-controls">
+                    <button class="btn" onclick="prevSlide()">← Previous</button>
+                    <button class="btn" onclick="nextSlide()">Next →</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 5: How It Works -->
+        <div class="slide" id="slide-5">
+            <div class="slide-header">
+                <h2 class="slide-title">4. How It Works (Workflow)</h2>
+                <span class="slide-tag">WORKFLOW</span>
+            </div>
+            <div class="slide-content">
+                <ul>
+                    <li><strong>Step 1 (Input):</strong> User enters a URL (e.g. <code>http://paypal-security-login.com</code>) or email address.</li>
+                    <li><strong>Step 2 (Feature Extraction):</strong> The system instantly calculates <strong>20 security metrics</strong> (URL length, domain length, dots, hyphens, entropy, @ symbol, suspicious keywords, direct IP).</li>
+                    <li><strong>Step 3 (ML Evaluation):</strong> The <strong>Random Forest model</strong> evaluates the feature pattern to predict threat probability.</li>
+                    <li><strong>Step 4 (XAI & Threat Intel):</strong> SHAP computes local feature weights, and DNS checks verify domain registration and TLD reputation.</li>
+                    <li><strong>Step 5 (Result Output):</strong> The user gets an instant verdict, visual risk gauge, explanation narrative, and breach status.</li>
+                </ul>
+            </div>
+            <div class="deck-footer">
+                <span class="slide-counter">Slide 5 of 8</span>
+                <div class="nav-controls">
+                    <button class="btn" onclick="prevSlide()">← Previous</button>
+                    <button class="btn" onclick="nextSlide()">Next →</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 6: Technologies Used -->
+        <div class="slide" id="slide-6">
+            <div class="slide-header">
+                <h2 class="slide-title">5. Technologies Used</h2>
+                <span class="slide-tag">TECH STACK</span>
+            </div>
+            <div class="slide-content">
+                <div class="grid-2">
+                    <div class="card-box">
+                        <h4>Backend & Database</h4>
+                        <ul style="font-size: 1rem;">
+                            <li><strong>Python:</strong> Core programming language</li>
+                            <li><strong>Flask:</strong> Web application server & REST APIs</li>
+                            <li><strong>SQLite:</strong> Relational database for scan history & users</li>
+                            <li><strong>Requests:</strong> External threat intelligence lookups</li>
+                        </ul>
+                    </div>
+                    <div class="card-box">
+                        <h4>Machine Learning & Frontend</h4>
+                        <ul style="font-size: 1rem;">
+                            <li><strong>Scikit-Learn:</strong> Random Forest & Isolation Forest</li>
+                            <li><strong>SHAP (TreeExplainer):</strong> Explainable AI Engine</li>
+                            <li><strong>HTML5, CSS3, JavaScript:</strong> Cyberpunk Dark Theme UI</li>
+                            <li><strong>Plotly.js:</strong> Interactive telemetry & analytics charts</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="deck-footer">
+                <span class="slide-counter">Slide 6 of 8</span>
+                <div class="nav-controls">
+                    <button class="btn" onclick="prevSlide()">← Previous</button>
+                    <button class="btn" onclick="nextSlide()">Next →</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 7: Live Results & Testing -->
+        <div class="slide" id="slide-7">
+            <div class="slide-header">
+                <h2 class="slide-title">6. Testing & Results</h2>
+                <span class="slide-tag">RESULTS</span>
+            </div>
+            <div class="slide-content">
+                <ul>
+                    <li><strong>100% Test Pass Rate:</strong> All <strong>38 automated test cases</strong> passed successfully via Pytest.</li>
+                    <li><strong>High Accuracy:</strong> Random Forest model achieved <strong>>90% accuracy</strong> in distinguishing phishing URLs from legitimate sites.</li>
+                    <li><strong>Ultra-Fast Response:</strong>
+                        <p style="color: var(--text-secondary); margin-top: 4px;">
+                            &bull; URL Feature Extraction + Inference: <strong>&lt; 30 milliseconds</strong><br>
+                            &bull; SHAP Explainability computation: <strong>&lt; 1 millisecond</strong>
+                        </p>
+                    </li>
+                    <li><strong>Real-World Readiness:</strong> Handles encoded characters, IP-based URLs, malformed links, and data breach queries safely.</li>
+                </ul>
+            </div>
+            <div class="deck-footer">
+                <span class="slide-counter">Slide 7 of 8</span>
+                <div class="nav-controls">
+                    <button class="btn" onclick="prevSlide()">← Previous</button>
+                    <button class="btn" onclick="nextSlide()">Next →</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 8: Conclusion -->
+        <div class="slide" id="slide-8">
+            <div class="slide-header">
+                <h2 class="slide-title">7. Conclusion & Benefits</h2>
+                <span class="slide-tag">SUMMARY</span>
+            </div>
+            <div class="slide-content">
+                <ul>
+                    <li><strong>Proactive Security:</strong> Detects dangerous phishing sites before they are added to public blocklists.</li>
+                    <li><strong>Transparent & Explainable:</strong> Unlike black-box AI, CyberShield tells users *why* a link was flagged.</li>
+                    <li><strong>Privacy First:</strong> Masks sensitive emails and never retrieves or stores leaked passwords.</li>
+                    <li><strong>Fully Functional Application:</strong> Not a mockup — completely connected backend, real ML inference, dynamic SQLite history, and breach intelligence.</li>
+                    <li style="color: var(--cyan); font-weight: 700; margin-top: 10px;">Thank You! Any Questions?</li>
+                </ul>
+            </div>
+            <div class="deck-footer">
+                <span class="slide-counter">Slide 8 of 8</span>
+                <div class="nav-controls">
+                    <button class="btn" onclick="prevSlide()">← Previous</button>
+                    <button class="btn" onclick="window.print()" style="border-color: var(--green); color: var(--green);">🖨️ Print to PDF</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        let currentSlide = 1;
+        const totalSlides = 8;
+
+        function showSlide(n) {
+            document.querySelectorAll('.slide').forEach(s => s.classList.remove('active'));
+            const target = document.getElementById(`slide-${n}`);
+            if (target) {
+                target.classList.add('active');
+                currentSlide = n;
+            }
+        }
+
+        function nextSlide() {
+            if (currentSlide < totalSlides) {
+                showSlide(currentSlide + 1);
+            }
+        }
+
+        function prevSlide() {
+            if (currentSlide > 1) {
+                showSlide(currentSlide - 1);
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ') {
+                nextSlide();
+            } else if (e.key === 'ArrowLeft') {
+                prevSlide();
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,1216 @@
+{% extends "layout.html" %}
+
+{% block title %}CyberShield | Email Breach Intelligence{% endblock %}
+{% block meta %}<meta name="description" content="CyberShield - Real-time email breach intelligence with deep domain telemetry, chronological incident timelines, exposure matrix, and SOC remediation playbooks">{% endblock %}
+
+{% block content %}
+<main class="main-content">
+    <!-- Page Header -->
+    <div class="page-header slide-up">
+        <h2><span class="icon">📧</span> Email Breach Intelligence Scanner</h2>
+        <p>Real-time threat exposure analysis, mail infrastructure telemetry, and chronological breach forensics</p>
+    </div>
+
+    <!-- Telemetry Stats Grid -->
+    <div class="stats-grid slide-up" id="emailStatsGrid">
+        <div class="stat-card cyan">
+            <div class="stat-icon">📊</div>
+            <div class="stat-value" id="totalEmailScans">0</div>
+            <div class="stat-label">Total Email Scans</div>
+        </div>
+        <div class="stat-card red">
+            <div class="stat-icon">🚨</div>
+            <div class="stat-value" id="breachesDetected">0</div>
+            <div class="stat-label">Breach Detections</div>
+        </div>
+        <div class="stat-card green">
+            <div class="stat-icon">✅</div>
+            <div class="stat-value" id="cleanEmails">0</div>
+            <div class="stat-label">Clean (No Matches)</div>
+        </div>
+        <div class="stat-card magenta">
+            <div class="stat-icon">⚠️</div>
+            <div class="stat-value" id="criticalExposures">0</div>
+            <div class="stat-label">High/Critical Exposures</div>
+        </div>
+    </div>
+
+    <!-- Email Scanner Section -->
+    <section class="scanner-section">
+        <div class="scanner-card">
+            <div class="scanner-title">🔍 Real-Time Account Exposure Audit</div>
+            <p class="scanner-subtitle">Multi-vector intelligence: Queries official Have I Been Pwned breach repositories with privacy masking & data classification</p>
+
+            <!-- Dynamic Live API Indicator -->
+            <div class="api-status-container">
+                <div id="apiStatusPill" class="api-status-pill connecting" title="Have I Been Pwned API v3 Status">
+                    <span class="status-pulse-dot"></span>
+                    <span id="apiStatusLabel">CONNECTING...</span>
+                </div>
+            </div>
+
+            <!-- Test Address Chips -->
+            <div class="sample-chips">
+                <span class="sample-chips-label">Quick Test Vectors:</span>
+                <button type="button" class="sample-chip" onclick="runTestVector('single-breach')">🧪 HIBP Single Breach</button>
+                <button type="button" class="sample-chip malicious-chip" onclick="runTestVector('multi-breach')">⚡ Multi-Breach Vector</button>
+                <button type="button" class="sample-chip" onclick="runTestVector('clean-address')">🛡️ Clean Address</button>
+                <button type="button" class="sample-chip" onclick="runTestVector('disposable-mail')">⚠️ Disposable Mail Test</button>
+            </div>
+
+            <!-- Input Group with Password-Manager Autofill Suppression -->
+            <div class="scanner-input-group" style="position: relative;">
+                <input type="text" inputmode="email" class="scanner-input" id="emailInput"
+                       placeholder="Enter target email (e.g. aditya@gmail.com or employee@corp.com)"
+                       autocomplete="off" autocapitalize="off" spellcheck="false"
+                       data-lpignore="true" data-1p-ignore="true" data-dashlane-ignore="true"
+                       data-form-type="other" data-bitwarden-watching="false"
+                       data-protonpass-ignore="true" data-norton-ignore="true"
+                       name="sec_audit_target_identifier"
+                       style="padding-right: 20px;">
+                <button class="scan-btn" id="scanEmailBtn" onclick="scanEmail()" disabled style="opacity: 0.6; cursor: not-allowed;" title="Check Authorization & Consent below to enable scan">
+                    ⚡ CHECK BREACHES
+                </button>
+            </div>
+
+            <!-- Dynamic Email Validation Error Banner (Displayed right under the input field) -->
+            <div id="emailScanErrorBox" class="scanner-error-banner" style="display: none; margin-top: 12px; margin-bottom: 12px;">
+                <div class="error-banner-header">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span class="error-icon-circle">✕</span>
+                        <strong id="emailErrorBoxTitle">INVALID EMAIL SYNTAX</strong>
+                    </div>
+                    <button type="button" class="error-dismiss-btn" onclick="clearEmailInputError()" title="Dismiss error">✕</button>
+                </div>
+                <div class="error-banner-body">
+                    <p id="emailErrorBoxMessage" style="margin: 0; font-size: 0.92rem; line-height: 1.5; color: #FFA3B2;"></p>
+                    <div class="error-recommendation-pill" style="margin-top: 10px; display: flex; align-items: flex-start; gap: 10px;">
+                        <span style="font-size: 1rem; line-height: 1.2;">💡</span>
+                        <div id="emailErrorBoxResolution" style="font-size: 0.83rem; color: var(--text-secondary); line-height: 1.4;">
+                            <strong style="color: var(--cyan);">How to resolve:</strong> Enter a valid email format such as <code>username@domain.com</code> without spaces.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mandatory Consent Checkbox -->
+            <div class="consent-box" id="consentBoxWrap">
+                <input type="checkbox" id="consentCheck">
+                <label for="consentCheck">
+                    <strong>Authorization & Consent:</strong> I confirm that I own, administer, or possess explicit authorization to audit this email address against public breach disclosure databases.
+                </label>
+            </div>
+
+            <!-- Scan Results Container -->
+            <div class="scan-results" id="scanResults" style="display: none;">
+                <!-- Result Header & Masked Email -->
+                <div class="result-header" id="breachResultHeader">
+                    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; width: 100%;">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <span style="font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase;">Audit Target:</span>
+                            <span id="resultMaskedEmail" style="font-family: 'Share Tech Mono', monospace; font-size: 1.15rem; color: var(--cyan); font-weight: 700;"></span>
+                        </div>
+                        <div class="result-badge" id="breachResultBadge"></div>
+                    </div>
+                </div>
+
+                <!-- API Key Configuration Guide Card -->
+                <div id="apiKeyNoticeCard" class="card" style="display: none; margin-top: 16px; border: 1px solid rgba(233, 196, 106, 0.45); background: rgba(233, 196, 106, 0.08); box-shadow: 0 4px 20px rgba(0,0,0,0.3);">
+                    <div style="display: flex; gap: 14px; align-items: flex-start; padding: 18px 22px;">
+                        <span style="font-size: 1.8rem; line-height: 1;">⚠️</span>
+                        <div style="flex: 1;">
+                            <h4 style="margin: 0 0 6px; color: var(--yellow); font-family: 'Orbitron', sans-serif; font-size: 1rem;">
+                                Live Intelligence Requires Have I Been Pwned API Key
+                            </h4>
+                            <p style="margin: 0 0 12px; font-size: 0.88rem; color: var(--text-secondary); line-height: 1.5;">
+                                Your backend <code style="color: var(--cyan); background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 4px;">.env</code> file currently contains the placeholder value <code style="color: var(--yellow);">HIBP_API_KEY=your_api_key</code>. Per Have I Been Pwned policy, queries to the live v3 breached-account API require an active commercial subscription key.
+                            </p>
+                            <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px;">
+                                <a href="https://haveibeenpwned.com/API/Key" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="font-size: 0.82rem; padding: 6px 14px; text-decoration: none;">
+                                    🔑 Get HIBP API Key →
+                                </a>
+                                <button type="button" class="btn btn-primary" onclick="runTestVector('multi-breach')" style="font-size: 0.82rem; padding: 6px 14px;">
+                                    ⚡ Test Multi-Breach Vector Now
+                                </button>
+                                <button type="button" class="btn btn-secondary" onclick="runTestVector('clean-address')" style="font-size: 0.82rem; padding: 6px 14px;">
+                                    🛡️ Test Clean Vector
+                                </button>
+                            </div>
+                            <div style="margin-top: 12px; font-size: 0.8rem; color: var(--text-muted);">
+                                💡 <em>To test without an API key: Click any of the 4 <strong>Quick Test Vectors</strong> above. They demonstrate the full dynamic risk gauge, timeline, and 3-pillar matrix in isolated test mode.</em>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sandbox / Mode Notification -->
+                <div id="sandboxNoticeBanner" style="display: none; margin-top: 14px; padding: 12px 18px; background: rgba(0, 245, 255, 0.08); border: 1px solid rgba(0, 245, 255, 0.3); border-radius: var(--radius-sm); font-size: 0.85rem; color: var(--cyan); align-items: center; gap: 10px;">
+                    <span style="font-size: 1.2rem;">🛡️</span>
+                    <span id="sandboxNoticeText"></span>
+                </div>
+
+                <!-- Radial Risk Gauge & Primary Metrics -->
+                <div class="risk-gauge-container">
+                    <div class="gauge-circle-wrap">
+                        <svg class="gauge-svg" viewBox="0 0 120 120">
+                            <circle class="gauge-bg" cx="60" cy="60" r="50"></circle>
+                            <circle class="gauge-fill" id="riskGaugeFill" cx="60" cy="60" r="50"></circle>
+                        </svg>
+                        <div class="gauge-center-text">
+                            <div class="gauge-score" id="riskGaugeScore">0</div>
+                            <div class="gauge-label">RISK INDEX</div>
+                        </div>
+                    </div>
+
+                    <div style="flex: 1; min-width: 260px;">
+                        <div class="result-metrics" style="margin: 0;">
+                            <div class="metric-box">
+                                <div class="metric-label">Documented Breaches</div>
+                                <div class="metric-value" id="breachMetricCount" style="color: var(--red)">0</div>
+                            </div>
+                            <div class="metric-box">
+                                <div class="metric-label">Risk Severity</div>
+                                <div class="metric-value" id="breachMetricLevel" style="font-size: 1.3rem; color: var(--yellow)">—</div>
+                            </div>
+                            <div class="metric-box">
+                                <div class="metric-label">Compromised Classes</div>
+                                <div class="metric-value" id="breachMetricClasses" style="color: var(--cyan)">0</div>
+                            </div>
+                            <div class="metric-box">
+                                <div class="metric-label">Verified Incidents</div>
+                                <div class="metric-value" id="breachMetricVerified" style="color: var(--green)">0</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Domain Infrastructure & Mail Posture Card -->
+                <div class="domain-intel-card" id="domainIntelCard">
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                        <h3 style="font-family: 'Orbitron', sans-serif; font-size: 1rem; color: var(--cyan); margin: 0; display: flex; align-items: center; gap: 8px;">
+                            <span>🌐</span> Mail Infrastructure & Domain Security Posture
+                        </h3>
+                        <span id="domainTrustBadge" style="font-family: 'Share Tech Mono', monospace; font-size: 0.8rem; padding: 2px 10px; border-radius: 20px; font-weight: 700;"></span>
+                    </div>
+
+                    <div class="domain-intel-grid">
+                        <div class="domain-intel-item">
+                            <div class="domain-intel-label">Mail Provider</div>
+                            <div class="domain-intel-val" id="domainProviderName">—</div>
+                        </div>
+                        <div class="domain-intel-item">
+                            <div class="domain-intel-label">Infrastructure Tier</div>
+                            <div class="domain-intel-val" id="domainProviderTier" style="font-size: 0.85rem; color: var(--cyan);">—</div>
+                        </div>
+                        <div class="domain-intel-item">
+                            <div class="domain-intel-label">Primary MX Host</div>
+                            <div class="domain-intel-val" id="domainMxHost" style="font-size: 0.8rem;">—</div>
+                        </div>
+                        <div class="domain-intel-item">
+                            <div class="domain-intel-label">Disposable / Burner Check</div>
+                            <div class="domain-intel-val" id="domainDisposableStatus">—</div>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 14px;">
+                        <div class="domain-intel-label" style="margin-bottom: 6px;">Protocols & Security Controls:</div>
+                        <div class="data-classes-chips" id="domainSecurityStandards"></div>
+                    </div>
+                </div>
+
+                <!-- Risk Assessment & Methodology Narrative -->
+                <div class="risk-summary-card" id="riskSummaryCard" style="margin-top: 20px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <h3 id="riskSummaryTitle" style="font-family: 'Orbitron', sans-serif; font-size: 1.1rem; color: var(--text-primary); margin: 0;">
+                            Threat Evaluation
+                        </h3>
+                        <span id="riskScoreBadge" style="font-family: 'Share Tech Mono', monospace; font-size: 0.9rem; color: var(--cyan); font-weight: 700;"></span>
+                    </div>
+                    <p id="riskSummaryText" style="line-height: 1.6; margin-bottom: 10px;"></p>
+                    <div id="riskMethodologyText" style="font-size: 0.8rem; color: var(--text-muted); border-top: 1px solid rgba(0, 245, 255, 0.1); padding-top: 8px;"></div>
+                </div>
+
+                <!-- Threat Exposure Severity Matrix (3 Pillars) -->
+                <div class="card" id="exposureMatrixSection" style="margin-top: 20px;">
+                    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                        <span>🧩 Threat Exposure Severity Matrix</span>
+                        <span style="font-size: 0.8rem; color: var(--text-muted);">Categorized by Sensitivity Tier</span>
+                    </div>
+                    
+                    <div class="exposure-matrix-grid">
+                        <!-- Pillar 1: Authentication & Credentials -->
+                        <div class="matrix-pillar-card critical">
+                            <div class="matrix-pillar-header">
+                                <span class="matrix-pillar-title" style="color: var(--red);">🔴 Credentials & Auth</span>
+                                <span class="matrix-pillar-count" id="countPillarCredentials" style="color: var(--red);">0</span>
+                            </div>
+                            <div class="data-classes-chips" id="pillarCredentials"></div>
+                        </div>
+
+                        <!-- Pillar 2: Identity & PII -->
+                        <div class="matrix-pillar-card medium">
+                            <div class="matrix-pillar-header">
+                                <span class="matrix-pillar-title" style="color: var(--yellow);">🟡 Identity & PII</span>
+                                <span class="matrix-pillar-count" id="countPillarIdentity" style="color: var(--yellow);">0</span>
+                            </div>
+                            <div class="data-classes-chips" id="pillarIdentity"></div>
+                        </div>
+
+                        <!-- Pillar 3: Technical Telemetry -->
+                        <div class="matrix-pillar-card technical">
+                            <div class="matrix-pillar-header">
+                                <span class="matrix-pillar-title" style="color: var(--cyan);">🔵 Technical Footprint</span>
+                                <span class="matrix-pillar-count" id="countPillarTechnical" style="color: var(--cyan);">0</span>
+                            </div>
+                            <div class="data-classes-chips" id="pillarTechnical"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chronological Incident Timeline -->
+                <div class="card" id="timelineSection" style="margin-top: 20px;">
+                    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                        <span>⏱️ Chronological Breach Incident Timeline</span>
+                        <span style="font-size: 0.8rem; color: var(--text-muted);">Historical Progression</span>
+                    </div>
+                    <div class="incident-timeline" id="incidentTimelineContainer"></div>
+                </div>
+
+                <!-- Tailored SOC Incident Remediation Playbook -->
+                <div class="card" id="playbookSection" style="margin-top: 20px;">
+                    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                        <span>🛡️ SOC Incident Remediation Playbook</span>
+                        <span style="font-size: 0.8rem; color: var(--green);">Tailored Action Steps</span>
+                    </div>
+                    <div class="playbook-container" id="playbookContainer"></div>
+                </div>
+
+                <!-- Individual Breach Result Cards -->
+                <div class="card" id="breachesFeedSection" style="margin-top: 20px;">
+                    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                        <span>🏢 Affected Services & Breached Organizations</span>
+                        <span id="breachCountSubtitle" style="font-size: 0.85rem; color: var(--text-muted);"></span>
+                    </div>
+                    <div class="breaches-list" id="breachesList"></div>
+                </div>
+
+                <!-- Actions row -->
+                <div style="display: flex; gap: 12px; margin-top: 24px;">
+                    <button class="btn btn-secondary" onclick="resetScanner()">🔄 Scan Another Email</button>
+                    <button class="btn btn-primary" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">⬆️ Back to Top</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Scan History Section -->
+    <section class="card slide-up" style="margin-top: 32px;">
+        <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+            <span>📋 Email Breach Audit History</span>
+            <div style="display: flex; gap: 8px;">
+                <button class="btn btn-danger" style="padding: 6px 14px; font-size: 0.8rem;" onclick="confirmClearHistory()">🗑️ Clear Email History</button>
+            </div>
+        </div>
+
+        <!-- History Toolbar -->
+        <div style="padding: 16px 20px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+            <div class="filter-pills" id="historyFilterPills">
+                <button class="filter-pill active" onclick="setHistoryFilter('all', this)">All</button>
+                <button class="filter-pill malicious" onclick="setHistoryFilter('breached', this)">🚨 Breached</button>
+                <button class="filter-pill safe" onclick="setHistoryFilter('clean', this)">✅ Clean</button>
+            </div>
+
+            <input type="text" class="logs-search" id="historySearch" style="width: 260px;"
+                   placeholder="🔍 Search masked email..." oninput="debounceHistorySearch()">
+        </div>
+
+        <!-- History Table -->
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Masked Target</th>
+                        <th>Status</th>
+                        <th>Breach Count</th>
+                        <th>Risk Level</th>
+                        <th>Exposed Classes</th>
+                        <th>Scanned At</th>
+                        <th style="text-align: right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="historyTableBody">
+                    <tr>
+                        <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 30px;">Loading history...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination Controls -->
+        <div class="pagination-container" style="padding: 14px 20px;">
+            <div class="page-info" id="historyPageInfo">Showing page 1 of 1 (0 total records)</div>
+            <div style="display: flex; gap: 8px;">
+                <button class="page-btn" id="histPrevBtn" onclick="changeHistoryPage(-1)" disabled>← Previous</button>
+                <button class="page-btn" id="histNextBtn" onclick="changeHistoryPage(1)" disabled>Next →</button>
+            </div>
+        </div>
+    </section>
+</main>
+
+<!-- Historical Scan Detail Modal -->
+<div class="modal-overlay" id="breachDetailModal">
+    <div class="modal-content modal-large">
+        <div class="modal-header-flex">
+            <div>
+                <h3 style="margin: 0; font-family: 'Orbitron', sans-serif; font-size: 1.15rem; color: var(--cyan);">
+                    🔬 Breach Record Inspection
+                </h3>
+                <span id="modalScanTimestamp" style="font-size: 0.8rem; color: var(--text-muted); font-family: 'Share Tech Mono', monospace;"></span>
+            </div>
+            <button class="modal-close-btn" onclick="closeBreachModal()">&times;</button>
+        </div>
+
+        <div style="margin-bottom: 16px;">
+            <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px;">Audited Email Target</div>
+            <div id="modalMaskedEmail" style="font-family: 'Share Tech Mono', monospace; font-size: 1.05rem; color: var(--text-primary); background: rgba(0,0,0,0.3); padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);"></div>
+        </div>
+
+        <div class="result-metrics" style="margin-bottom: 16px;">
+            <div class="metric-box" style="padding: 12px;">
+                <div class="metric-label">Status</div>
+                <div id="modalStatusBadge" style="margin-top: 6px;"></div>
+            </div>
+            <div class="metric-box" style="padding: 12px;">
+                <div class="metric-label">Breach Count</div>
+                <div id="modalBreachCount" class="metric-value" style="font-size: 1.5rem; color: var(--red);">0</div>
+            </div>
+            <div class="metric-box" style="padding: 12px;">
+                <div class="metric-label">Risk Level</div>
+                <div id="modalRiskLevel" class="metric-value" style="font-size: 1.3rem; color: var(--yellow);">—</div>
+            </div>
+        </div>
+
+        <div class="card" style="margin-bottom: 16px; background: rgba(15, 21, 37, 0.7);">
+            <div class="card-header" style="font-size: 0.95rem;">📋 Exposed Data Classes</div>
+            <div class="data-classes-chips" id="modalDataClasses"></div>
+        </div>
+
+        <div class="card" style="background: rgba(15, 21, 37, 0.7);">
+            <div class="card-header" style="font-size: 0.95rem;">🏢 Documented Service Breaches</div>
+            <div class="breaches-list" id="modalBreachesList"></div>
+        </div>
+
+        <div style="margin-top: 20px; text-align: right;">
+            <button class="btn btn-secondary" onclick="closeBreachModal()">Close Inspection</button>
+        </div>
+    </div>
+</div>
+
+<!-- Clear History Confirmation Modal -->
+<div class="modal-overlay" id="confirmClearModal">
+    <div class="modal-content">
+        <h3>⚠️ Clear Email Audit History?</h3>
+        <p>This action permanently removes all recorded email breach scans and associated metadata for your account.</p>
+        <div class="modal-actions">
+            <button class="btn btn-secondary" onclick="closeConfirmModal()">Cancel</button>
+            <button class="btn btn-danger" onclick="clearEmailHistory()">Yes, Clear History</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let isScanning = false;
+    let historyPage = 1;
+    let historyLimit = 15;
+    let historyFilter = 'all';
+    let historySearchQuery = '';
+    let searchDebounceTimeout = null;
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+    }
+
+    function animateCounter(id, target) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const start = parseInt(el.textContent) || 0;
+        const duration = 750;
+        const startTime = performance.now();
+        function update(currentTime) {
+            const elapsed = currentTime - startTime;
+            const progress = Math.min(elapsed / duration, 1);
+            const eased = 1 - Math.pow(1 - progress, 3);
+            el.textContent = Math.round(start + (target - start) * eased);
+            if (progress < 1) requestAnimationFrame(update);
+        }
+        requestAnimationFrame(update);
+    }
+
+    function updateRiskGauge(score, level) {
+        const fill = document.getElementById('riskGaugeFill');
+        const text = document.getElementById('riskGaugeScore');
+        const circumference = 314; // 2 * pi * 50
+        const offset = circumference - ((score / 100) * circumference);
+        
+        let color = 'var(--cyan)';
+        if (level === 'critical' || level === 'high' || score >= 70) {
+            color = 'var(--red)';
+        } else if (level === 'medium' || score >= 40) {
+            color = 'var(--yellow)';
+        } else if (score === 0) {
+            color = 'var(--green)';
+        }
+
+        fill.style.stroke = color;
+        fill.style.strokeDashoffset = offset;
+        text.style.color = color;
+        animateCounter('riskGaugeScore', score);
+    }
+
+    async function loadStats() {
+        try {
+            const res = await fetch('/api/email-breach/stats');
+            if (!res.ok) return;
+            const data = await res.json();
+            animateCounter('totalEmailScans', data.total_scans || 0);
+            animateCounter('breachesDetected', data.breaches_detected || 0);
+            animateCounter('cleanEmails', data.clean_emails || 0);
+            animateCounter('criticalExposures', data.critical_exposures || 0);
+        } catch (err) {
+            console.error('Failed to load email breach statistics:', err);
+        }
+    }
+
+    function syncConsentButton() {
+        const consent = document.getElementById('consentCheck');
+        const btn = document.getElementById('scanEmailBtn');
+        if (!consent || !btn) return;
+        if (consent.checked) {
+            btn.disabled = false;
+            btn.style.opacity = '1';
+            btn.style.cursor = 'pointer';
+        } else {
+            btn.disabled = true;
+            btn.style.opacity = '0.6';
+            btn.style.cursor = 'not-allowed';
+        }
+    }
+    document.getElementById('consentCheck').addEventListener('change', syncConsentButton);
+
+    async function runTestVector(vectorType) {
+        if (isScanning) return;
+        const input = document.getElementById('emailInput');
+        const consent = document.getElementById('consentCheck');
+        const btn = document.getElementById('scanEmailBtn');
+
+        let targetEmail = 'account-exists@hibp-integration-tests.com';
+        if (vectorType === 'multi-breach') targetEmail = 'multiple-breaches@hibp-integration-tests.com';
+        else if (vectorType === 'clean-address') targetEmail = 'clean-address-verify@example.com';
+        else if (vectorType === 'disposable-mail') targetEmail = 'audit-target@mailinator.com';
+
+        input.value = targetEmail;
+        consent.checked = true;
+        syncConsentButton();
+
+        isScanning = true;
+        btn.classList.add('loading');
+        btn.textContent = 'RUNNING TEST VECTOR...';
+
+        try {
+            const res = await fetch('/api/email-breach/test-vector', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ vector_type: vectorType })
+            });
+
+            const data = await res.json();
+            if (!res.ok) {
+                showToast(data.error || 'Failed to execute test vector fixture.', 'error');
+                return;
+            }
+
+            renderScanResults(data);
+            showToast(`[TEST MODE] ${data.test_vector_label || 'Test Vector'}. Isolated fixture executed (not saved to database history).`, 'info');
+        } catch (err) {
+            showToast('Network error while running test vector fixture.', 'error');
+        } finally {
+            isScanning = false;
+            btn.classList.remove('loading');
+            btn.textContent = '⚡ CHECK BREACHES';
+        }
+    }
+
+    function clearEmailInputError() {
+        const input = document.getElementById('emailInput');
+        const box = document.getElementById('emailScanErrorBox');
+        if (input) input.classList.remove('input-error');
+        if (box) box.style.display = 'none';
+    }
+
+    function showEmailInputError(message, resolution) {
+        const input = document.getElementById('emailInput');
+        const box = document.getElementById('emailScanErrorBox');
+        const msgEl = document.getElementById('emailErrorBoxMessage');
+        const resEl = document.getElementById('emailErrorBoxResolution');
+
+        if (input) {
+            input.classList.remove('input-error');
+            void input.offsetWidth;
+            input.classList.add('input-error');
+            input.focus();
+        }
+
+        if (box && msgEl) {
+            msgEl.textContent = message;
+            if (resEl && resolution) {
+                resEl.innerHTML = `<strong style="color: var(--cyan);">How to resolve:</strong> ${escapeHtml(resolution)}`;
+            }
+            box.style.display = 'block';
+        }
+        showToast(message, 'warning');
+    }
+
+    function fillEmail(addr) {
+        clearEmailInputError();
+        document.getElementById('emailInput').value = addr;
+        document.getElementById('consentCheck').checked = true;
+        syncConsentButton();
+        scanEmail();
+    }
+
+    async function scanEmail() {
+        if (isScanning) return;
+        clearEmailInputError();
+        const input = document.getElementById('emailInput');
+        const email = input.value.trim();
+        const consent = document.getElementById('consentCheck').checked;
+        const btn = document.getElementById('scanEmailBtn');
+
+        if (!email) {
+            showEmailInputError('Please enter an email address to check.', 'Type a full email address (e.g. username@domain.com) into the input field.');
+            return;
+        }
+
+        // Strict RFC-compliant email syntax validation (rejects invalid syntax, non-emails, and dummy strings like 'xyz' or 'xyz email')
+        const emailRegex = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
+        const domainParts = email.includes('@') ? email.split('@')[1].split('.') : [];
+        const tld = domainParts.length > 1 ? domainParts[domainParts.length - 1] : '';
+        const isMalformed = !emailRegex.test(email) || !email.includes('@') || tld.length < 2 || !/^[a-zA-Z]+$/.test(tld) || email.toLowerCase().includes('xyz email') || email.trim().toLowerCase() === 'xyz';
+
+        if (isMalformed) {
+            showEmailInputError(`Invalid email address: '${email}' is not a valid email address.`, 'Please enter a valid email address with a domain extension (e.g. user@example.com or user@gmail.com).');
+            return;
+        }
+
+        if (!consent) {
+            showToast('Authorization & Consent required. Please check the authorization box before scanning.', 'warning');
+            const box = document.getElementById('consentBoxWrap') || document.querySelector('.consent-box');
+            if (box) {
+                box.style.border = '1px solid var(--red)';
+                box.style.animation = 'inputShake 0.45s ease';
+                setTimeout(() => {
+                    box.style.border = '';
+                    box.style.animation = '';
+                }, 1500);
+            }
+            document.getElementById('consentCheck').focus();
+            return;
+        }
+
+        isScanning = true;
+        btn.classList.add('loading');
+        btn.textContent = 'AUDITING THREAT INTELLIGENCE...';
+
+        try {
+            const res = await fetch('/api/email-breach/scan', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, consent: true })
+            });
+
+            const data = await res.json();
+
+            if (res.status === 429) {
+                updateApiStatusUI('rate_limited');
+                showToast(data.message || 'Rate limit encountered. Please retry shortly.', 'warning');
+                return;
+            }
+
+            if (!res.ok && res.status !== 404) {
+                if (data.error_code === 'invalid_email' || res.status === 400) {
+                    showEmailInputError(data.error || `Invalid email format: '${email}' is not a valid email address.`, 'Please enter a valid email address with a domain extension (e.g. user@gmail.com).');
+                    return;
+                }
+                if (data.status === 'api_unconfigured') {
+                    updateApiStatusUI('unconfigured');
+                } else if (data.status === 'invalid_key' || data.error_code === 'unauthorized') {
+                    updateApiStatusUI('invalid_key');
+                } else if (data.status === 'service_unavailable') {
+                    updateApiStatusUI('service_unavailable');
+                }
+                showToast(data.error || data.message || 'Breach intelligence query failed.', 'error');
+                return;
+            }
+
+            // Successfully received response
+            if (data.status === 'breached' || data.status === 'clean') {
+                updateApiStatusUI('connected');
+            } else if (data.status === 'api_unconfigured') {
+                updateApiStatusUI('unconfigured');
+            }
+
+            renderScanResults(data);
+            loadStats();
+            loadHistory();
+
+            if (data.status === 'breached') {
+                showToast(`Exposure Confirmed: Account detected across ${data.breach_count} breach event(s)!`, 'error');
+            } else if (data.status === 'clean') {
+                showToast('Clean: No publicly known breach disclosures detected.', 'success');
+            } else if (data.status === 'api_unconfigured') {
+                showToast('Configuration Required: Add HIBP_API_KEY in .env for live queries.', 'warning');
+            }
+
+        } catch (err) {
+            updateApiStatusUI('service_unavailable');
+            showToast('Network error while querying breach intelligence service.', 'error');
+        } finally {
+            isScanning = false;
+            btn.classList.remove('loading');
+            btn.textContent = '⚡ CHECK BREACHES';
+        }
+    }
+
+    function updateApiStatusUI(status) {
+        const pill = document.getElementById('apiStatusPill');
+        const label = document.getElementById('apiStatusLabel');
+        if (!pill || !label) return;
+
+        if (status === 'connected') {
+            pill.className = 'api-status-pill success';
+            label.innerHTML = '🟢 LIVE INTELLIGENCE CONNECTED';
+        } else if (status === 'unconfigured') {
+            pill.className = 'api-status-pill warning';
+            label.innerHTML = '⚠️ API KEY REQUIRED';
+        } else if (status === 'invalid_key') {
+            pill.className = 'api-status-pill danger';
+            label.innerHTML = '❌ INVALID API KEY';
+        } else if (status === 'rate_limited') {
+            pill.className = 'api-status-pill warning';
+            label.innerHTML = '⏳ RATE LIMIT EXCEEDED';
+        } else if (status === 'service_unavailable') {
+            pill.className = 'api-status-pill danger';
+            label.innerHTML = '⚠️ SERVICE UNAVAILABLE';
+        } else {
+            pill.className = 'api-status-pill connecting';
+            label.innerHTML = '<span class="status-pulse-dot"></span> CONNECTING...';
+        }
+    }
+
+    async function checkApiStatus() {
+        updateApiStatusUI('connecting');
+        try {
+            const res = await fetch('/api/email-breach/verify-connection');
+            if (res.ok) {
+                const data = await res.json();
+                updateApiStatusUI(data.status);
+            } else {
+                updateApiStatusUI('service_unavailable');
+            }
+        } catch (e) {
+            updateApiStatusUI('service_unavailable');
+        }
+    }
+
+    function renderScanResults(data) {
+        const container = document.getElementById('scanResults');
+        container.style.display = 'block';
+        window.scrollTo({ top: container.offsetTop - 80, behavior: 'smooth' });
+
+        // Masked Target
+        document.getElementById('resultMaskedEmail').textContent = data.masked_email || '***';
+
+        // Sandbox / Test Mode Banner Toggle
+        const sandboxBanner = document.getElementById('sandboxNoticeBanner');
+        if (data.is_test_mode || data.is_sandbox) {
+            sandboxBanner.style.display = 'flex';
+            document.getElementById('sandboxNoticeText').textContent = data.sandbox_notice || 'TEST MODE FIXTURE: Isolated diagnostic run — NOT saved to your persistent scan history.';
+        } else {
+            sandboxBanner.style.display = 'none';
+        }
+
+        // API Key Guidance Card Toggle
+        const apiKeyCard = document.getElementById('apiKeyNoticeCard');
+        if (apiKeyCard) {
+            apiKeyCard.style.display = (data.status === 'api_unconfigured' || data.status === 'invalid_key') ? 'block' : 'none';
+        }
+
+        // Verdict Badge & Header
+        const badge = document.getElementById('breachResultBadge');
+        const header = document.getElementById('breachResultHeader');
+        const riskCard = document.getElementById('riskSummaryCard');
+
+        header.className = 'result-header ' + (data.status === 'breached' ? 'malicious' : (data.status === 'clean' ? 'safe' : 'suspicious'));
+        badge.className = 'result-badge ' + (data.status === 'breached' ? 'malicious' : (data.status === 'clean' ? 'safe' : 'suspicious'));
+
+        if (data.is_test_mode) {
+            if (data.test_vector_type === 'disposable_mail') {
+                badge.innerHTML = `⚠️ TEST FIXTURE: DISPOSABLE DOMAIN`;
+            } else if (data.status === 'clean') {
+                badge.innerHTML = `🛡️ TEST FIXTURE: CLEAN VECTOR`;
+            } else {
+                badge.innerHTML = `🧪 TEST FIXTURE: ${data.breach_count} INCIDENT(S)`;
+            }
+        } else if (data.status === 'breached') {
+            badge.innerHTML = `🚨 BREACHED (${data.breach_count} INCIDENTS)`;
+        } else if (data.status === 'clean') {
+            badge.innerHTML = `✅ SAFE (NO KNOWN MATCHES)`;
+        } else if (data.status === 'api_unconfigured') {
+            badge.innerHTML = `⚠️ API KEY REQUIRED`;
+        } else if (data.status === 'invalid_key') {
+            badge.innerHTML = `❌ INVALID API KEY`;
+        } else if (data.status === 'service_unavailable') {
+            badge.innerHTML = `⚠️ SERVICE UNAVAILABLE`;
+        } else if (data.status === 'rate_limited') {
+            badge.innerHTML = `⏳ RATE LIMIT EXCEEDED`;
+        } else {
+            badge.innerHTML = `⚠️ ${escapeHtml(data.status.toUpperCase())}`;
+        }
+
+        // Metrics & Risk Gauge
+        const risk = data.risk_summary || {};
+        const riskScore = risk.risk_score || 0;
+        updateRiskGauge(riskScore, risk.level || 'clean');
+
+        document.getElementById('breachMetricCount').textContent = data.breach_count || 0;
+        document.getElementById('breachMetricLevel').textContent = (risk.level || 'clean').toUpperCase();
+        document.getElementById('breachMetricLevel').style.color = (risk.level === 'critical' || risk.level === 'high') ? 'var(--red)' : (risk.level === 'medium' ? 'var(--yellow)' : 'var(--green)');
+        document.getElementById('breachMetricClasses').textContent = (risk.all_data_classes || []).length;
+        document.getElementById('breachMetricVerified').textContent = risk.verified_breach_count || 0;
+
+        // Domain Infrastructure Telemetry
+        const domainInfo = data.domain_telemetry || {};
+        document.getElementById('domainProviderName').textContent = domainInfo.provider_name || 'Generic Webmail';
+        document.getElementById('domainProviderTier').textContent = domainInfo.provider_tier || 'Standard Host';
+        document.getElementById('domainMxHost').textContent = (domainInfo.mx_hosts && domainInfo.mx_hosts.length > 0) ? domainInfo.mx_hosts[0] : (domainInfo.domain ? `mail.${domainInfo.domain}` : '—');
+        
+        const dispoEl = document.getElementById('domainDisposableStatus');
+        if (domainInfo.is_disposable) {
+            dispoEl.innerHTML = `<span style="color:var(--red); font-weight:700;">⚠️ High Risk Disposable</span>`;
+        } else {
+            dispoEl.innerHTML = `<span style="color:var(--green); font-weight:700;">✅ Verified Mail Domain</span>`;
+        }
+
+        const trustBadge = document.getElementById('domainTrustBadge');
+        const trustScore = domainInfo.trust_score || 80;
+        trustBadge.textContent = `Domain Trust: ${trustScore}/100`;
+        trustBadge.style.background = trustScore >= 90 ? 'rgba(0,255,136,0.15)' : (trustScore >= 70 ? 'rgba(0,245,255,0.15)' : 'rgba(255,51,102,0.15)');
+        trustBadge.style.color = trustScore >= 90 ? 'var(--green)' : (trustScore >= 70 ? 'var(--cyan)' : 'var(--red)');
+        trustBadge.style.border = `1px solid ${trustBadge.style.color}`;
+
+        const standardsEl = document.getElementById('domainSecurityStandards');
+        const standards = domainInfo.security_standards || [];
+        if (standards.length > 0) {
+            standardsEl.innerHTML = standards.map(s => `<span class="data-class-chip standard" style="border-color: rgba(0,245,255,0.3); color: var(--cyan);">${escapeHtml(s)}</span>`).join('');
+        } else {
+            standardsEl.innerHTML = '<span style="color:var(--text-muted); font-size:0.8rem;">Standard SMTP / IMAP protocols detected</span>';
+        }
+
+        // Risk Assessment Card
+        riskCard.className = 'risk-summary-card ' + (risk.level || 'clean');
+        document.getElementById('riskSummaryTitle').textContent = risk.severity || 'Threat Intelligence Evaluation';
+        document.getElementById('riskScoreBadge').textContent = `Exposure Score: ${riskScore}/100`;
+        document.getElementById('riskSummaryText').textContent = risk.explanation || 'No security explanation available.';
+        document.getElementById('riskMethodologyText').textContent = risk.methodology || 'Risk calculation evaluates credential exposure and multi-service breach frequency.';
+
+        // Exposure Matrix (3 Pillars)
+        const matrix = data.exposure_matrix || { credentials: [], identity_pii: [], technical: [] };
+        document.getElementById('countPillarCredentials').textContent = matrix.credentials.length;
+        document.getElementById('countPillarIdentity').textContent = matrix.identity_pii.length;
+        document.getElementById('countPillarTechnical').textContent = matrix.technical.length;
+
+        document.getElementById('pillarCredentials').innerHTML = matrix.credentials.length > 0
+            ? matrix.credentials.map(c => `<span class="data-class-chip critical">${escapeHtml(c)}</span>`).join('')
+            : '<span style="color:var(--text-muted); font-size:0.8rem;">No credentials compromised</span>';
+
+        document.getElementById('pillarIdentity').innerHTML = matrix.identity_pii.length > 0
+            ? matrix.identity_pii.map(c => `<span class="data-class-chip medium">${escapeHtml(c)}</span>`).join('')
+            : '<span style="color:var(--text-muted); font-size:0.8rem;">No personal identity attributes found</span>';
+
+        document.getElementById('pillarTechnical').innerHTML = matrix.technical.length > 0
+            ? matrix.technical.map(c => `<span class="data-class-chip standard">${escapeHtml(c)}</span>`).join('')
+            : '<span style="color:var(--text-muted); font-size:0.8rem;">No technical metadata exposed</span>';
+
+        // Chronological Timeline
+        const timeline = data.timeline || [];
+        const timelineContainer = document.getElementById('incidentTimelineContainer');
+        const timelineSection = document.getElementById('timelineSection');
+
+        if (timeline.length > 0) {
+            timelineSection.style.display = 'block';
+            timelineContainer.innerHTML = timeline.map(item => {
+                const critClass = item.has_password ? 'critical-leak' : '';
+                const logoHtml = item.logo_path
+                    ? `<img class="breach-logo" src="${escapeHtml(item.logo_path)}" alt="${escapeHtml(item.name)}" onerror="this.outerHTML='<div class=\\'breach-logo-placeholder\\'>🏢</div>'" style="width:32px; height:32px;">`
+                    : `<div class="breach-logo-placeholder" style="width:32px; height:32px; font-size:1rem;">🏢</div>`;
+
+                const pwnFormatted = typeof item.pwn_count === 'number' ? item.pwn_count.toLocaleString() : item.pwn_count;
+                const dcs = (item.data_classes || []).slice(0, 4).map(dc => {
+                    const isCrit = dc.toLowerCase().includes('password') || dc.toLowerCase().includes('token');
+                    return `<span class="data-class-chip ${isCrit ? 'critical' : 'standard'}" style="font-size:0.68rem; padding:1px 6px;">${escapeHtml(dc)}</span>`;
+                }).join(' ');
+
+                return `
+                    <div class="timeline-item ${critClass} fade-in">
+                        <div class="timeline-dot"></div>
+                        <div class="timeline-card">
+                            <div class="timeline-header">
+                                <div style="display:flex; align-items:center; gap:10px;">
+                                    ${logoHtml}
+                                    <strong style="font-size:1rem; color:var(--text-primary); font-family:'Orbitron', sans-serif;">${escapeHtml(item.name)}</strong>
+                                    <span style="font-family:'Share Tech Mono', monospace; font-size:0.8rem; color:var(--cyan);">${escapeHtml(item.domain || '')}</span>
+                                </div>
+                                <div style="display:flex; gap:8px; align-items:center;">
+                                    <span class="timeline-year-badge">${escapeHtml(item.year)}</span>
+                                </div>
+                            </div>
+                            <div style="font-size:0.82rem; color:var(--text-muted); margin-bottom:8px;">
+                                📅 Disclosed: ${escapeHtml(item.date)} &bull; 👥 Affected Accounts: <span style="color:var(--text-primary); font-weight:600;">${pwnFormatted}</span>
+                            </div>
+                            <div class="data-classes-chips">${dcs}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        } else {
+            timelineSection.style.display = 'none';
+        }
+
+        // SOC Playbook
+        const playbook = data.playbook || [];
+        const playbookContainer = document.getElementById('playbookContainer');
+        playbookContainer.innerHTML = playbook.map((pb, idx) => `
+            <div class="playbook-item fade-in">
+                <span class="playbook-priority-badge ${pb.priority.replace(' ', '_')}">${pb.priority}</span>
+                <div style="flex: 1;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                        <strong style="color:var(--text-primary); font-size:0.95rem; font-family:'Orbitron', sans-serif;">
+                            ${idx + 1}. ${escapeHtml(pb.action)}
+                        </strong>
+                        <span style="font-family:'Share Tech Mono', monospace; font-size:0.8rem; color:var(--cyan);">
+                            Target: ${escapeHtml(pb.target)}
+                        </span>
+                    </div>
+                    <p style="margin: 6px 0 0; font-size: 0.88rem; color: var(--text-secondary); line-height: 1.5;">
+                        ${escapeHtml(pb.description)}
+                    </p>
+                </div>
+            </div>
+        `).join('');
+
+        // Individual Breaches Feed
+        const feedSection = document.getElementById('breachesFeedSection');
+        const breachesList = document.getElementById('breachesList');
+        const breaches = data.breaches || [];
+
+        if (breaches.length > 0) {
+            feedSection.style.display = 'block';
+            document.getElementById('breachCountSubtitle').textContent = `Showing ${breaches.length} documented breach records`;
+            breachesList.innerHTML = breaches.map((b, idx) => {
+                const logoHtml = b.logo_path
+                    ? `<img class="breach-logo" src="${escapeHtml(b.logo_path)}" alt="${escapeHtml(b.title)}" onerror="this.outerHTML='<div class=\\'breach-logo-placeholder\\'>🏢</div>'">`
+                    : `<div class="breach-logo-placeholder">🏢</div>`;
+
+                const pwnCountFormatted = typeof b.pwn_count === 'number' ? b.pwn_count.toLocaleString() : b.pwn_count;
+
+                const badgesHtml = `
+                    ${b.is_verified ? '<span class="breach-badge-tag verified">✓ Verified</span>' : ''}
+                    ${b.is_sensitive ? '<span class="breach-badge-tag sensitive">⚠️ Sensitive</span>' : ''}
+                    ${b.is_fabricated ? '<span class="breach-badge-tag fabricated">Fabricated</span>' : ''}
+                    ${b.is_spam_list ? '<span class="breach-badge-tag fabricated">Spam List</span>' : ''}
+                `;
+
+                const dcChips = (b.data_classes || []).map(dc => {
+                    const isCrit = dc.toLowerCase().includes('password') || dc.toLowerCase().includes('token') || dc.toLowerCase().includes('credit');
+                    return `<span class="data-class-chip ${isCrit ? 'critical' : 'standard'}">${escapeHtml(dc)}</span>`;
+                }).join('');
+
+                return `
+                    <div class="breach-item-card fade-in">
+                        <div class="breach-header">
+                            <div class="breach-identity">
+                                ${logoHtml}
+                                <div>
+                                    <div class="breach-title">${escapeHtml(b.title)}</div>
+                                    <div class="breach-domain">${escapeHtml(b.domain || 'N/A')}</div>
+                                </div>
+                            </div>
+                            <div style="display:flex; gap:6px; align-items:center;">
+                                ${badgesHtml}
+                            </div>
+                        </div>
+
+                        <div class="breach-meta-row">
+                            <div class="breach-meta-item">
+                                📅 <strong>Breach Date:</strong> ${escapeHtml(b.breach_date || 'Unknown')}
+                            </div>
+                            <div class="breach-meta-item">
+                                👥 <strong>Exposed Accounts:</strong> ${pwnCountFormatted}
+                            </div>
+                        </div>
+
+                        <div style="margin-top: 10px;">
+                            <span style="font-size:0.75rem; text-transform:uppercase; color:var(--text-muted); font-weight:700;">Compromised Data:</span>
+                            <div class="data-classes-chips">${dcChips}</div>
+                        </div>
+
+                        <div style="margin-top: 14px;">
+                            <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.75rem;" onclick="toggleBreachDesc(${idx})">
+                                📄 Details & Incident Narrative
+                            </button>
+                            <div class="breach-description" id="breachDesc_${idx}" style="display: none; margin-top: 10px; background: rgba(0,0,0,0.25); padding: 12px; border-radius: var(--radius-sm); border-left: 2px solid var(--cyan);">
+                                ${b.description || 'No detailed incident description provided.'}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        } else {
+            feedSection.style.display = 'none';
+        }
+    }
+
+    function toggleBreachDesc(idx) {
+        const el = document.getElementById(`breachDesc_${idx}`);
+        if (!el) return;
+        el.style.display = (el.style.display === 'none' || !el.style.display) ? 'block' : 'none';
+    }
+
+    function resetScanner() {
+        document.getElementById('emailInput').value = '';
+        document.getElementById('consentCheck').checked = false;
+        document.getElementById('scanResults').style.display = 'none';
+        document.getElementById('emailInput').focus();
+    }
+
+    function setHistoryFilter(filter, btn) {
+        historyFilter = filter;
+        document.querySelectorAll('#historyFilterPills .filter-pill').forEach(b => b.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+        historyPage = 1;
+        loadHistory();
+    }
+
+    function debounceHistorySearch() {
+        clearTimeout(searchDebounceTimeout);
+        searchDebounceTimeout = setTimeout(() => {
+            historySearchQuery = document.getElementById('historySearch').value.trim();
+            historyPage = 1;
+            loadHistory();
+        }, 300);
+    }
+
+    function changeHistoryPage(delta) {
+        historyPage += delta;
+        loadHistory();
+    }
+
+    async function loadHistory() {
+        const tbody = document.getElementById('historyTableBody');
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--text-muted); padding: 24px;">Loading audit logs...</td></tr>`;
+
+        try {
+            const params = new URLSearchParams({
+                page: historyPage,
+                limit: historyLimit,
+                status: historyFilter
+            });
+            if (historySearchQuery) params.set('q', historySearchQuery);
+
+            const res = await fetch(`/api/email-breach/history?${params.toString()}`);
+            if (!res.ok) throw new Error('Failed to load history');
+            const data = await res.json();
+
+            renderHistoryTable(data.history || [], data.total || 0, data.page, data.pages);
+        } catch (err) {
+            tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--red); padding: 24px;">Failed to load email breach history.</td></tr>`;
+        }
+    }
+
+    function renderHistoryTable(records, total, page, totalPages) {
+        const tbody = document.getElementById('historyTableBody');
+        const prevBtn = document.getElementById('histPrevBtn');
+        const nextBtn = document.getElementById('histNextBtn');
+        const pageInfo = document.getElementById('historyPageInfo');
+
+        pageInfo.textContent = `Showing page ${page} of ${totalPages} (${total} total records)`;
+        prevBtn.disabled = page <= 1;
+        nextBtn.disabled = page >= totalPages;
+
+        if (records.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="8" class="empty-state">
+                        <div class="empty-state-icon">📧</div>
+                        <div class="empty-state-text">No email breach records match the current filter.</div>
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        tbody.innerHTML = records.map((r, index) => {
+            const rowNum = (page - 1) * historyLimit + index + 1;
+            const statusClass = r.scan_status === 'breached' ? 'malicious' : (r.scan_status === 'clean' ? 'safe' : 'suspicious');
+            const riskClass = (r.risk_level === 'critical' || r.risk_level === 'high') ? 'var(--red)' : (r.risk_level === 'medium' ? 'var(--yellow)' : 'var(--green)');
+
+            const dcPreview = (r.exposed_data_classes || []).slice(0, 3).map(dc => {
+                return `<span class="data-class-chip standard" style="font-size: 0.7rem; padding: 1px 6px;">${escapeHtml(dc)}</span>`;
+            }).join(' ') + ((r.exposed_data_classes || []).length > 3 ? ` <span style="color:var(--text-muted);font-size:0.75rem;">+${r.exposed_data_classes.length - 3}</span>` : '');
+
+            return `
+                <tr class="fade-in">
+                    <td>${rowNum}</td>
+                    <td style="font-family: 'Share Tech Mono', monospace; color: var(--cyan); font-weight: 600;">
+                        ${escapeHtml(r.masked_email)}
+                    </td>
+                    <td>
+                        <span class="prediction-pill ${statusClass}">${escapeHtml(r.scan_status)}</span>
+                    </td>
+                    <td><strong>${r.breach_count}</strong></td>
+                    <td style="color: ${riskClass}; font-weight: 700; text-transform: uppercase;">
+                        ${escapeHtml(r.risk_level || 'clean')}
+                    </td>
+                    <td>${dcPreview || '<span style="color:var(--text-muted)">None</span>'}</td>
+                    <td style="white-space: nowrap;">${escapeHtml(r.scanned_at)}</td>
+                    <td style="text-align: right; white-space: nowrap;">
+                        <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.75rem; margin-right: 6px;"
+                                onclick="viewBreachDetail(${r.id})">
+                            🔍 Details
+                        </button>
+                        <button class="delete-btn" title="Delete Scan" onclick="deleteBreachRecord(${r.id})">
+                            🗑️
+                        </button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    async function viewBreachDetail(scanId) {
+        try {
+            const res = await fetch(`/api/email-breach/history/${scanId}`);
+            if (!res.ok) {
+                showToast('Unable to fetch detailed breach log record.', 'error');
+                return;
+            }
+            const data = await res.json();
+
+            document.getElementById('modalScanTimestamp').textContent = `Scanned: ${data.scanned_at} (ID #${data.id})`;
+            document.getElementById('modalMaskedEmail').textContent = data.masked_email;
+            const statusClass = data.scan_status === 'breached' ? 'malicious' : (data.scan_status === 'clean' ? 'safe' : 'suspicious');
+            document.getElementById('modalStatusBadge').innerHTML = `<span class="prediction-pill ${statusClass}">${escapeHtml(data.scan_status).toUpperCase()}</span>`;
+            document.getElementById('modalBreachCount').textContent = data.breach_count;
+            document.getElementById('modalRiskLevel').textContent = (data.risk_level || 'clean').toUpperCase();
+
+            // Data classes
+            const dcContainer = document.getElementById('modalDataClasses');
+            const classes = data.exposed_data_classes || [];
+            if (classes.length > 0) {
+                dcContainer.innerHTML = classes.map(c => `<span class="data-class-chip standard">${escapeHtml(c)}</span>`).join('');
+            } else {
+                dcContainer.innerHTML = '<span style="color:var(--text-muted);">No sensitive data classes recorded.</span>';
+            }
+
+            // Breaches
+            const breachesList = document.getElementById('modalBreachesList');
+            const breaches = data.breaches || [];
+            if (breaches.length > 0) {
+                breachesList.innerHTML = breaches.map(b => `
+                    <div class="breach-item-card" style="padding: 14px; margin-bottom: 10px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <strong style="color:var(--text-primary);">${escapeHtml(b.title || b.name)}</strong>
+                            <span style="color:var(--cyan); font-size:0.8rem;">${escapeHtml(b.domain || '')}</span>
+                        </div>
+                        <div style="font-size:0.8rem; color:var(--text-muted); margin-top:4px;">
+                            Breach Date: ${escapeHtml(b.breach_date || 'Unknown')}
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                breachesList.innerHTML = '<div style="color:var(--text-muted); padding: 12px;">No individual service records associated with this log.</div>';
+            }
+
+            document.getElementById('breachDetailModal').classList.add('active');
+        } catch (err) {
+            showToast('Error opening breach record details.', 'error');
+        }
+    }
+
+    function closeBreachModal() {
+        document.getElementById('breachDetailModal').classList.remove('active');
+    }
+
+    async function deleteBreachRecord(id) {
+        try {
+            const res = await fetch(`/api/email-breach/history/${id}`, { method: 'DELETE' });
+            if (res.ok) {
+                showToast('Breach record deleted.', 'info');
+                loadHistory();
+                loadStats();
+            } else {
+                showToast('Failed to delete breach record.', 'error');
+            }
+        } catch (err) {
+            showToast('Network error deleting record.', 'error');
+        }
+    }
+
+    function confirmClearHistory() {
+        document.getElementById('confirmClearModal').classList.add('active');
+    }
+
+    function closeConfirmModal() {
+        document.getElementById('confirmClearModal').classList.remove('active');
+    }
+
+    async function clearEmailHistory() {
+        try {
+            const res = await fetch('/api/email-breach/history/clear', { method: 'DELETE' });
+            if (res.ok) {
+                showToast('Email breach history cleared.', 'success');
+                closeConfirmModal();
+                loadHistory();
+                loadStats();
+            } else {
+                showToast('Failed to clear history.', 'error');
+            }
+        } catch (err) {
+            showToast('Network error while clearing history.', 'error');
+        }
+    }
+
+    // Modal click outside to close
+    document.getElementById('breachDetailModal').addEventListener('click', (e) => {
+        if (e.target.id === 'breachDetailModal') closeBreachModal();
+    });
+    document.getElementById('confirmClearModal').addEventListener('click', (e) => {
+        if (e.target.id === 'confirmClearModal') closeConfirmModal();
+    });
+
+    document.getElementById('emailInput').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') scanEmail();
+    });
+
+    // Initial page load
+    loadStats();
+    loadHistory();
+    checkApiStatus();
+</script>
+{% endblock %}

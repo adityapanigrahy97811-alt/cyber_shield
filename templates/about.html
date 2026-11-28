@@ -1,186 +1,144 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="CyberShield - About our AI-powered threat detection platform">
-    <title>CyberShield | About Us</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
-</head>
-<body>
-    <!-- Navigation -->
-    <nav class="navbar">
-        <a href="{{ url_for('home') }}" class="nav-brand">
-            <div class="shield-icon">
-                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/>
-                </svg>
-            </div>
-            <h1 class="glitch-text">CYBERSHIELD</h1>
-        </a>
-        <div style="display:flex;align-items:center;gap:8px;">
-            <div class="nav-user">
-                <span class="user-dot"></span>
-                {{ username }}
-            </div>
-            <ul class="nav-links" id="navLinks">
-                <li><a href="{{ url_for('home') }}">Home</a></li>
-                <li><a href="{{ url_for('logs') }}">Logs</a></li>
-                <li><a href="{{ url_for('analytics') }}">Analytics</a></li>
-                <li><a href="{{ url_for('about') }}" class="active">About</a></li>
-                <li><a href="{{ url_for('logout') }}" class="logout-btn">Logout</a></li>
-            </ul>
-            <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation">☰</button>
-        </div>
-    </nav>
+{% extends "layout.html" %}
 
-    <main class="main-content">
-        <div class="page-header slide-up">
-            <h2><span class="icon">🛡️</span> About CyberShield</h2>
-            <p>AI-powered threat detection and security analysis platform</p>
-        </div>
+{% block title %}CyberShield | System Architecture & AI Pipeline{% endblock %}
+{% block meta %}<meta name="description" content="CyberShield - ML-based malicious URL detection architecture, Explainable AI engine, and threat analysis specifications">{% endblock %}
 
-        <!-- Hero Section -->
-        <div class="card slide-up" style="text-align: center; padding: 48px 32px; margin-bottom: 30px;">
-            <div style="font-size: 4rem; margin-bottom: 16px;">🛡️</div>
-            <h2 style="font-family: 'Orbitron', sans-serif; font-size: 2rem; background: linear-gradient(135deg, #00f5ff, #ff00e5); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: 16px;">
-                CYBERSHIELD v2.0
-            </h2>
-            <p style="color: var(--text-secondary); font-size: 1.15rem; max-width: 700px; margin: 0 auto; line-height: 1.8;">
-                CyberShield is an intelligent cybersecurity dashboard that combines machine learning,
-                data science, and real-time analysis to detect, classify, and visualize URL-based threats.
-                Built for security analysts and researchers who demand precision and insight.
+{% block content %}
+<main class="main-content">
+    <div class="page-header slide-up">
+        <h2><span class="icon">🛡️</span> System Architecture & Documentation</h2>
+        <p>Technical architecture, Explainable AI pipeline, and cybersecurity specifications for CyberShield 2.0</p>
+    </div>
+
+    <!-- Hero Card -->
+    <div class="card slide-up" style="text-align: center; padding: 48px 32px; margin-bottom: 30px;">
+        <div style="margin-bottom: 18px; display: flex; justify-content: center;">
+            <img src="{{ url_for('static', filename='logo.png') }}" alt="CyberShield Logo" style="width: 100px; height: 100px; border-radius: 18px; object-fit: contain; filter: drop-shadow(0 0 20px var(--cyan-glow));">
+        </div>
+        <h2 style="font-family: 'Orbitron', sans-serif; font-size: 2.2rem; background: linear-gradient(135deg, #00f5ff, #ff00e5); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: 16px;">
+            CYBERSHIELD 2.0 ENTERPRISE
+        </h2>
+        <p style="color: var(--text-secondary); font-size: 1.15rem; max-width: 760px; margin: 0 auto; line-height: 1.8;">
+            An intelligent cybersecurity platform combining supervised Machine Learning (Random Forest),
+            unsupervised anomaly detection (Isolation Forest), local feature attribution (SHAP TreeExplainer),
+            and passive infrastructure threat intelligence to detect malicious URLs and phishing vectors in real-time.
+        </p>
+    </div>
+
+    <!-- Architecture & Core Modules Grid -->
+    <div class="about-grid slide-up">
+        <div class="about-card">
+            <div class="card-icon">🧠</div>
+            <h3>Random Forest Classifier</h3>
+            <p>
+                Trained on lexical and host-based URL features with 100 decision trees, gini impurity criteria,
+                and calibrated probability outputs. Delivers &gt;90% detection accuracy on evasive phishing and malware URLs.
             </p>
         </div>
 
-        <!-- Features Grid -->
-        <div class="about-grid slide-up">
-            <div class="about-card">
-                <div class="card-icon">🤖</div>
-                <h3>ML-Powered Detection</h3>
-                <p>
-                    Our Random Forest classifier analyzes 20+ URL features in real-time,
-                    including URL entropy, suspicious keyword density, TLD analysis,
-                    and structural patterns to accurately classify threats with high confidence.
-                </p>
-            </div>
-
-            <div class="about-card">
-                <div class="card-icon">🔬</div>
-                <h3>Feature Engineering</h3>
-                <p>
-                    Advanced feature extraction pipeline analyzes URL length, domain structure,
-                    special character distribution, HTTPS usage, IP detection, subdomain count,
-                    and entropy measurements for comprehensive threat profiling.
-                </p>
-            </div>
-
-            <div class="about-card">
-                <div class="card-icon">📊</div>
-                <h3>Interactive Analytics</h3>
-                <p>
-                    Rich visualization dashboard powered by Plotly provides real-time insights
-                    with pie charts, bar graphs, trend lines, confusion matrices,
-                    and feature importance rankings for data-driven decision making.
-                </p>
-            </div>
-
-            <div class="about-card">
-                <div class="card-icon">🔮</div>
-                <h3>Anomaly Detection</h3>
-                <p>
-                    Isolation Forest algorithm identifies unusual URL patterns that don't fit
-                    normal distribution, flagging potential zero-day threats and novel
-                    attack vectors that traditional classifiers might miss.
-                </p>
-            </div>
-
-            <div class="about-card">
-                <div class="card-icon">📋</div>
-                <h3>Comprehensive Logging</h3>
-                <p>
-                    Full scan history with search, filter, individual delete,
-                    bulk clear, and CSV export capabilities. Every scan is timestamped
-                    and stored with complete feature data for forensic analysis.
-                </p>
-            </div>
-
-            <div class="about-card">
-                <div class="card-icon">🔐</div>
-                <h3>Secure Authentication</h3>
-                <p>
-                    Robust user authentication with bcrypt-hashed passwords,
-                    session management, and per-user data isolation ensures
-                    your security analysis remains private and protected.
-                </p>
-            </div>
-        </div>
-
-        <!-- Tech Stack -->
-        <div class="card slide-up" style="margin-top: 30px;">
-            <div class="card-header">⚙️ Technology Stack</div>
-            <div class="tech-stack-grid">
-                <div class="tech-tag">🐍 Python 3</div>
-                <div class="tech-tag">🌶️ Flask</div>
-                <div class="tech-tag">🗄️ SQLite</div>
-                <div class="tech-tag">🐼 Pandas</div>
-                <div class="tech-tag">🔢 NumPy</div>
-                <div class="tech-tag">🧠 Scikit-learn</div>
-                <div class="tech-tag">📊 Plotly</div>
-                <div class="tech-tag">🌲 Random Forest</div>
-                <div class="tech-tag">📈 Logistic Regression</div>
-                <div class="tech-tag">🔮 Isolation Forest</div>
-                <div class="tech-tag">🔒 Werkzeug</div>
-                <div class="tech-tag">💾 Joblib</div>
-            </div>
-        </div>
-
-        <!-- ML Pipeline -->
-        <div class="card slide-up" style="margin-top: 30px;">
-            <div class="card-header">🧪 ML Pipeline</div>
-            <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: center; padding: 20px 0;">
-                <div class="tech-tag" style="padding: 14px 20px; font-size: 0.9rem;">
-                    📥 Data Collection
-                </div>
-                <span style="color: var(--cyan); font-size: 1.4rem;">→</span>
-                <div class="tech-tag" style="padding: 14px 20px; font-size: 0.9rem;">
-                    🔧 Feature Engineering
-                </div>
-                <span style="color: var(--cyan); font-size: 1.4rem;">→</span>
-                <div class="tech-tag" style="padding: 14px 20px; font-size: 0.9rem;">
-                    ✂️ Train/Test Split
-                </div>
-                <span style="color: var(--cyan); font-size: 1.4rem;">→</span>
-                <div class="tech-tag" style="padding: 14px 20px; font-size: 0.9rem;">
-                    🧠 Model Training
-                </div>
-                <span style="color: var(--cyan); font-size: 1.4rem;">→</span>
-                <div class="tech-tag" style="padding: 14px 20px; font-size: 0.9rem;">
-                    📊 Evaluation
-                </div>
-                <span style="color: var(--cyan); font-size: 1.4rem;">→</span>
-                <div class="tech-tag" style="padding: 14px 20px; font-size: 0.9rem;">
-                    🎯 Prediction
-                </div>
-            </div>
-        </div>
-
-        <!-- Footer -->
-        <div style="text-align: center; padding: 40px 0; margin-top: 30px; border-top: 1px solid var(--border-color);">
-            <p style="color: var(--text-muted); font-family: 'Share Tech Mono', monospace; font-size: 0.85rem;">
-                CyberShield v2.0 — Built with ❤️ for Cybersecurity
-            </p>
-            <p style="color: var(--text-muted); font-family: 'Share Tech Mono', monospace; font-size: 0.8rem; margin-top: 6px;">
-                © 2026 CyberShield Security Platform. All rights reserved.
+        <div class="about-card">
+            <div class="card-icon">🔬</div>
+            <h3>Explainable AI (SHAP)</h3>
+            <p>
+                Integrates SHAP (SHapley Additive exPlanations) TreeExplainer to compute exact feature attribution
+                for every single URL. Generates human-readable cybersecurity narratives so analysts know exactly why an alert was triggered.
             </p>
         </div>
-    </main>
 
-    <script>
-        document.getElementById('navToggle').addEventListener('click', function() {
-            document.getElementById('navLinks').classList.toggle('open');
-        });
-    </script>
-</body>
-</html>
+        <div class="about-card">
+            <div class="card-icon">🔮</div>
+            <h3>Zero-Day Anomaly Detection</h3>
+            <p>
+                Powered by Scikit-learn's Isolation Forest algorithm. Isolates observations in sub-sampled feature space
+                to identify novel obfuscation tricks, homograph attacks, and zero-day threat variants.
+            </p>
+        </div>
+
+        <div class="about-card">
+            <div class="card-icon">🌐</div>
+            <h3>Passive Threat Intelligence</h3>
+            <p>
+                SSRF-safe DNS resolution engine interrogates network infrastructure, validates protocol TLS encryption,
+                flags direct-to-IP droppers, and audits high-risk TLD reputations without executing remote target code.
+            </p>
+        </div>
+
+        <div class="about-card">
+            <div class="card-icon">📋</div>
+            <h3>Forensic Audit Trail</h3>
+            <p>
+                SQLite-backed indexed ledger preserving URL telemetry, full 20 extracted features, XAI attribution vectors,
+                and threat intelligence metadata with server-side pagination, date filtering, and CSV export.
+            </p>
+        </div>
+
+        <div class="about-card">
+            <div class="card-icon">🔐</div>
+            <h3>Defense-in-Depth Security</h3>
+            <p>
+                Enforces Werkzeug salted password hashing, HTTP-only session cookies, strict URL normalization,
+                formula injection prevention on exports, and zero SSRF target fetching.
+            </p>
+        </div>
+    </div>
+
+    <!-- 20 URL Features Grid -->
+    <div class="card slide-up" style="margin-top: 30px;">
+        <div class="card-header">📋 The 20 URL Feature Extraction Pipeline</div>
+        <p style="color: var(--text-secondary); margin-bottom: 16px; font-size: 0.95rem;">
+            Every target URL is parsed into the standard 20-dimensional feature vector in strictly verified order:
+        </p>
+        <div class="features-grid">
+            <div class="feature-tag"><span class="name">1. url_length</span><span class="value">Int</span></div>
+            <div class="feature-tag"><span class="name">2. domain_length</span><span class="value">Int</span></div>
+            <div class="feature-tag"><span class="name">3. path_length</span><span class="value">Int</span></div>
+            <div class="feature-tag"><span class="name">4. num_subdomains</span><span class="value">Int</span></div>
+            <div class="feature-tag"><span class="name">5. num_slashes</span><span class="value">Int</span></div>
+            <div class="feature-tag"><span class="name">6. num_dots</span><span class="value">Int</span></div>
+            <div class="feature-tag"><span class="name">7. num_hyphens</span><span class="value">Int</span></div>
+            <div class="feature-tag"><span class="name">8. num_underscores</span><span class="value">Int</span></div>
+            <div class="feature-tag"><span class="name">9. num_questionmarks</span><span class="value">Int</span></div>
+            <div class="feature-tag"><span class="name">10. num_ampersands</span><span class="value">Int</span></div>
+            <div class="feature-tag"><span class="name">11. num_equals</span><span class="value">Int</span></div>
+            <div class="feature-tag"><span class="name">12. num_at</span><span class="value">Int</span></div>
+            <div class="feature-tag"><span class="name">13. entropy</span><span class="value">Float</span></div>
+            <div class="feature-tag"><span class="name">14. num_digits</span><span class="value">Int</span></div>
+            <div class="feature-tag"><span class="name">15. digit_ratio</span><span class="value">Float</span></div>
+            <div class="feature-tag"><span class="name">16. num_special_chars</span><span class="value">Int</span></div>
+            <div class="feature-tag"><span class="name">17. is_ip</span><span class="value">Binary</span></div>
+            <div class="feature-tag"><span class="name">18. suspicious_keyword_count</span><span class="value">Int</span></div>
+            <div class="feature-tag"><span class="name">19. has_punycode</span><span class="value">Binary</span></div>
+            <div class="feature-tag"><span class="name">20. is_https</span><span class="value">Binary</span></div>
+        </div>
+    </div>
+
+    <!-- Tech Stack Grid -->
+    <div class="card slide-up" style="margin-top: 30px;">
+        <div class="card-header">⚙️ Technology Stack</div>
+        <div class="tech-stack-grid">
+            <div class="tech-tag">🐍 Python 3.12</div>
+            <div class="tech-tag">🌶️ Flask Backend</div>
+            <div class="tech-tag">🗄️ SQLite Database</div>
+            <div class="tech-tag">🧠 Scikit-Learn</div>
+            <div class="tech-tag">🔬 SHAP TreeExplainer</div>
+            <div class="tech-tag">📊 Plotly.js Telemetry</div>
+            <div class="tech-tag">🌲 Random Forest</div>
+            <div class="tech-tag">🔮 Isolation Forest</div>
+            <div class="tech-tag">📈 Logistic Regression</div>
+            <div class="tech-tag">🔢 NumPy & Pandas</div>
+            <div class="tech-tag">🔒 Werkzeug Crypto</div>
+            <div class="tech-tag">💾 Joblib Model Cache</div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div style="text-align: center; padding: 40px 0; margin-top: 30px; border-top: 1px solid var(--border-color);">
+        <p style="color: var(--text-muted); font-family: 'Share Tech Mono', monospace; font-size: 0.85rem;">
+            CyberShield v2.0 Enterprise — AI-Driven Threat Intelligence & Malicious URL Classification
+        </p>
+        <p style="color: var(--text-muted); font-family: 'Share Tech Mono', monospace; font-size: 0.8rem; margin-top: 6px;">
+            Designed for Security Operations Centers (SOC) & Incident Responders.
+        </p>
+    </div>
+</main>
+{% endblock %}

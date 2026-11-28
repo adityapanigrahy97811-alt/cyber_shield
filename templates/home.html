@@ -1,14 +1,18 @@
 {% extends "layout.html" %}
 
 {% block title %}CyberShield | Threat Detection Dashboard{% endblock %}
-{% block meta %}<meta name="description" content="CyberShield - Real-time URL threat detection powered by machine learning">{% endblock %}
+{% block meta %}<meta name="description" content="CyberShield - Real-time URL threat detection powered by machine learning and Explainable AI">{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+{% endblock %}
 
 {% block content %}
 <main class="main-content">
     <!-- Page Header -->
     <div class="page-header slide-up">
-        <h2><span class="icon">🔍</span> Real-Time Threat Detection</h2>
-        <p>Enter a URL below to analyze it using our ML-powered security engine</p>
+        <h2><span class="icon">🔍</span> Real-Time Threat Detection & XAI</h2>
+        <p>Analyze URLs using our Random Forest security engine with local SHAP feature attribution and threat intelligence</p>
     </div>
 
     <!-- Quick Stats -->
@@ -38,31 +42,70 @@
             <div class="stat-value" id="anomalyCount">0</div>
             <div class="stat-label">Anomalies</div>
         </div>
+        <div class="stat-card red" style="cursor: pointer;" onclick="window.location.href='{{ url_for('email_breach') }}'" title="Click to open Email Breach Checker">
+            <div class="stat-icon">📧</div>
+            <div class="stat-value" id="homeEmailBreaches">0</div>
+            <div class="stat-label">Email Breaches</div>
+        </div>
     </div>
 
-    <!-- URL Scanner -->
+    <!-- URL Scanner Section -->
     <section class="scanner-section">
         <div class="scanner-card">
             <div class="scanner-title">🎯 URL Threat Scanner</div>
-            <p class="scanner-subtitle">Powered by Random Forest ML Model with 20+ Feature Analysis</p>
+            <p class="scanner-subtitle">Scikit-learn Random Forest Classifier + SHAP TreeExplainer Attribution</p>
 
+            <!-- Sample URL Chips -->
+            <div class="sample-chips">
+                <span class="sample-chips-label">Sample Quick-Fills:</span>
+                <button type="button" class="sample-chip" onclick="fillAndScan('https://www.google.com')">🌐 Google Search</button>
+                <button type="button" class="sample-chip" onclick="fillAndScan('https://github.com/torvalds/linux')">💻 GitHub Safe</button>
+                <button type="button" class="sample-chip malicious-chip" onclick="fillAndScan('http://paypal-security-update-account.com/login.php?user=verify')">🎣 Phishing Kit</button>
+                <button type="button" class="sample-chip malicious-chip" onclick="fillAndScan('http://192.168.1.100/admin-download.exe?token=evil')">🛑 IP Dropper</button>
+                <button type="button" class="sample-chip malicious-chip" onclick="fillAndScan('http://secure-banking-verify-alert.net/wp-content/login?auth=true&redirect=payload')">⚠️ Credential Harvester</button>
+            </div>
+
+            <!-- Input Group -->
             <div class="scanner-input-group">
                 <input type="text" class="scanner-input" id="urlInput"
-                       placeholder="Enter URL to scan (e.g., https://example.com)"
+                       placeholder="Enter URL to scan (e.g., https://example.com/login)"
                        autocomplete="off" spellcheck="false">
                 <button class="scan-btn" id="scanBtn" onclick="scanURL()">
                     ⚡ SCAN
                 </button>
             </div>
 
-            <!-- Scan Results -->
-            <div class="scan-results" id="scanResults">
+            <!-- Dynamic URL Validation Error Banner (Displayed right under where we scan) -->
+            <div id="scanErrorBox" class="scanner-error-banner" style="display: none;">
+                <div class="error-banner-header">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span class="error-icon-circle">✕</span>
+                        <strong id="errorBoxTitle">INVALID URL DETECTED</strong>
+                    </div>
+                    <button type="button" class="error-dismiss-btn" onclick="clearUrlInputError()" title="Dismiss error">✕</button>
+                </div>
+                <div class="error-banner-body">
+                    <p id="errorBoxMessage" style="margin: 0; font-size: 0.92rem; line-height: 1.5; color: #FFA3B2;"></p>
+                    <div class="error-recommendation-pill" style="margin-top: 12px; display: flex; align-items: flex-start; gap: 10px;">
+                        <span style="font-size: 1rem; line-height: 1.2;">💡</span>
+                        <div id="errorBoxResolution" style="font-size: 0.83rem; color: var(--text-secondary); line-height: 1.4;">
+                            <strong style="color: var(--cyan);">How to resolve:</strong> Enter a valid web address with a domain extension (e.g., <code>https://example.com</code> or <code>google.com</code>) or a valid host IP without whitespace.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Scan Results Container -->
+            <div class="scan-results" id="scanResults" style="display: none;">
                 <!-- Result Header -->
-                <div class="result-header" id="resultHeader">
+                <div class="result-header" id="resultHeader" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
                     <div class="result-badge" id="resultBadge"></div>
+                    <button id="viewAdvisoryBtn" type="button" class="btn btn-secondary" onclick="openThreatResolutionModal()" style="display: none; padding: 8px 18px; font-size: 0.82rem; border-color: rgba(255, 49, 88, 0.5); color: var(--red);">
+                        🛡️ Recommended Resolution Playbook →
+                    </button>
                 </div>
 
-                <!-- Metrics -->
+                <!-- Primary Metrics -->
                 <div class="result-metrics">
                     <div class="metric-box">
                         <div class="metric-label">Risk Score</div>
@@ -85,35 +128,294 @@
                     </div>
                 </div>
 
-                <!-- Feature Details -->
-                <div class="card" style="margin-top: 16px;">
-                    <div class="card-header">📋 Extracted Features</div>
+                <!-- Inline Threat Resolution Recommendations Box -->
+                <div id="inlineThreatResolutionBox" class="card" style="display: none; margin-top: 20px; border: 1px solid rgba(255, 49, 88, 0.45); background: rgba(255, 49, 88, 0.05); box-shadow: 0 0 24px rgba(255, 49, 88, 0.15);">
+                    <div class="card-header" style="color: var(--red); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <span style="display: flex; align-items: center; gap: 8px; font-weight: 700;">
+                            <span>🚨</span> Threat Resolution & Containment Recommendations
+                        </span>
+                        <button type="button" class="btn btn-secondary" onclick="copyThreatAdvisoryReport()" style="padding: 4px 12px; font-size: 0.78rem; border-color: rgba(255, 49, 88, 0.4);">
+                            📋 Copy Report
+                        </button>
+                    </div>
+                    <div style="padding: 16px 20px;">
+                        <div class="resolution-steps-grid">
+                            <div class="resolution-step-card urgent">
+                                <div class="step-badge">STEP 1 • IMMEDIATE ACTION</div>
+                                <div class="step-title">🚫 Do Not Open or Forward This Destination</div>
+                                <div class="step-desc">Target is classified as a high-risk attack vector. Terminate any active sessions immediately.</div>
+                            </div>
+                            <div class="resolution-step-card">
+                                <div class="step-badge">STEP 2 • NETWORK DEFENSE</div>
+                                <div class="step-title">🛡️ Enforce DNS Sinkhole & Egress Firewall Block</div>
+                                <div class="step-desc">Add target domain (<strong id="inlineThreatDomain" style="color: var(--cyan);"></strong>) to firewall or web gateway blocklist.</div>
+                            </div>
+                            <div class="resolution-step-card">
+                                <div class="step-badge">STEP 3 • CREDENTIAL RESET</div>
+                                <div class="step-title">🔑 Rotate Passwords & Invalidate Sessions</div>
+                                <div class="step-desc">If users already entered credentials or OTPs, immediately reset passwords and revoke active OAuth tokens.</div>
+                            </div>
+                            <div class="resolution-step-card">
+                                <div class="step-badge">STEP 4 • ENDPOINT AUDIT</div>
+                                <div class="step-title">💻 Run Full EDR / Antivirus Scan</div>
+                                <div class="step-desc">Isolate visited endpoint workstations from local network and scan for dropped malicious payloads.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Explainable AI (XAI) Section -->
+                <div class="card" style="margin-top: 20px;">
+                    <div class="card-header">🧠 Explainable AI – Why Was This URL Flagged?</div>
+                    
+                    <!-- Narrative Explanation -->
+                    <div class="narrative-box" id="shapNarrative">
+                        Evaluating URL features against Random Forest decision boundaries...
+                    </div>
+
+                    <!-- Plotly SHAP Feature Contribution Chart -->
+                    <div style="margin-bottom: 20px;">
+                        <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.8px;">
+                            Local Feature Impact (SHAP Values &plusmn;)
+                        </div>
+                        <div id="shapChart" style="height: 320px; width: 100%;"></div>
+                    </div>
+
+                    <!-- Influencing Factors Table -->
+                    <div style="margin-top: 15px;">
+                        <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.8px;">
+                            Top Risk Determinants & Explanations
+                        </div>
+                        <div class="table-container">
+                            <table class="factors-table">
+                                <thead>
+                                    <tr>
+                                        <th>Feature</th>
+                                        <th>Raw Value</th>
+                                        <th>Model Impact</th>
+                                        <th>Security Explanation</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="factorsTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Threat Intelligence & Infrastructure Profile -->
+                <div class="card" style="margin-top: 20px;">
+                    <div class="card-header">🌐 Threat Intelligence & Infrastructure Profile</div>
+                    <div class="threat-intel-grid" id="threatIntelGrid">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+
+                <!-- Extracted Raw Features Grid -->
+                <div class="card" style="margin-top: 20px;">
+                    <div class="card-header">📋 Extracted 20 URL Features</div>
                     <div class="features-grid" id="featuresGrid"></div>
                 </div>
             </div>
         </div>
     </section>
+
+    <!-- Recent Activity Feed -->
+    <section class="card slide-up" style="margin-top: 32px;">
+        <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+            <span>⚡ Recent Scans Activity</span>
+            <a href="{{ url_for('logs') }}" style="color: var(--cyan); font-size: 0.85rem; text-decoration: none;">View All Logs →</a>
+        </div>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>Target URL</th>
+                        <th>Prediction</th>
+                        <th>Risk Score</th>
+                        <th>Anomaly</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="recentActivityBody">
+                    <tr>
+                        <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 24px;">Loading recent scans...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Threat Resolution Advisory Modal -->
+    <div class="modal-overlay" id="threatResolutionModal" role="dialog" aria-modal="true" aria-labelledby="threatModalTitle">
+        <div class="modal-content modal-large threat-advisory-modal">
+            <div class="modal-header-flex">
+                <div style="display: flex; align-items: center; gap: 14px;">
+                    <div class="threat-alert-icon-ring">🚨</div>
+                    <div>
+                        <h3 id="threatModalTitle" style="color: var(--red); font-family: 'Space Grotesk', sans-serif; font-size: 1.25rem; font-weight: 700; margin: 0; letter-spacing: 0.5px;">
+                            CRITICAL THREAT DETECTED: ACTION REQUIRED
+                        </h3>
+                        <p style="color: var(--text-secondary); font-size: 0.85rem; margin: 3px 0 0 0;">
+                            CyberShield Automated Threat Advisory & Mitigation Playbook
+                        </p>
+                    </div>
+                </div>
+                <button class="modal-close-btn" onclick="closeThreatResolutionModal()" aria-label="Close modal">✕</button>
+            </div>
+
+            <!-- Threat Overview -->
+            <div class="threat-overview-strip">
+                <div class="threat-overview-item">
+                    <span class="threat-overview-label">Target URL:</span>
+                    <span class="threat-overview-val target-url-chip" id="threatModalUrl">—</span>
+                </div>
+                <div class="threat-overview-item">
+                    <span class="threat-overview-label">Verdict:</span>
+                    <span class="threat-overview-val" id="threatModalVerdict" style="color: var(--red); font-weight: 700;">MALICIOUS</span>
+                </div>
+                <div class="threat-overview-item">
+                    <span class="threat-overview-label">Risk Score:</span>
+                    <span class="threat-overview-val" id="threatModalRisk">0 / 100</span>
+                </div>
+                <div class="threat-overview-item">
+                    <span class="threat-overview-label">Anomaly Status:</span>
+                    <span class="threat-overview-val" id="threatModalAnomaly">—</span>
+                </div>
+            </div>
+
+            <!-- Remediation Recommendations -->
+            <div class="resolution-playbook-section">
+                <h4 style="color: var(--cyan); font-size: 0.95rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+                    <span>🛡️</span> Recommended Remediation & Containment Steps
+                </h4>
+
+                <div class="resolution-steps-grid">
+                    <!-- Step 1 -->
+                    <div class="resolution-step-card urgent">
+                        <div class="step-badge">STEP 1 • IMMEDIATE CONTAINMENT</div>
+                        <div class="step-title">🚫 Do Not Open, Click, or Forward This URL</div>
+                        <div class="step-desc">
+                            This URL has been classified with a high malicious probability designed to steal credentials or drop malware. Terminate any active browser sessions immediately and warn recipients not to interact.
+                        </div>
+                    </div>
+
+                    <!-- Step 2 -->
+                    <div class="resolution-step-card">
+                        <div class="step-badge">STEP 2 • NETWORK DEFENSE</div>
+                        <div class="step-title">🛡️ Enforce DNS Sinkhole & Firewall Egress Block</div>
+                        <div class="step-desc">
+                            Blacklist the host domain (<strong id="threatModalDomain" style="color: var(--cyan);"></strong>) across your local DNS, network firewall, or browser protection extension to prevent other devices on the network from accessing it.
+                        </div>
+                    </div>
+
+                    <!-- Step 3 -->
+                    <div class="resolution-step-card">
+                        <div class="step-badge">STEP 3 • CREDENTIAL HYGIENE</div>
+                        <div class="step-title">🔑 Rotate Compromised Passwords & Revoke Active Sessions</div>
+                        <div class="step-desc">
+                            If any user visited this link and submitted passwords, OTPs, or API keys, immediately reset those credentials from a clean device and invalidate active sessions.
+                        </div>
+                    </div>
+
+                    <!-- Step 4 -->
+                    <div class="resolution-step-card">
+                        <div class="step-badge">STEP 4 • ENDPOINT AUDIT</div>
+                        <div class="step-title">💻 Run Full Antivirus / EDR System Scan</div>
+                        <div class="step-desc">
+                            If the link was accessed, isolate the device from the corporate/home network and initiate a full antivirus scan to inspect memory and temporary download directories for dropped trojans or payload scripts.
+                        </div>
+                    </div>
+
+                    <!-- Step 5 -->
+                    <div class="resolution-step-card">
+                        <div class="step-badge">STEP 5 • THREAT INTELLIGENCE</div>
+                        <div class="step-title">📢 Submit IoC to Security Response Feeds</div>
+                        <div class="step-desc">
+                            Report this Indicator of Compromise (IoC) to internal SOC teams, Google Safe Browsing, and VirusTotal to protect other users globally.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Actions -->
+            <div class="modal-actions" style="margin-top: 24px; display: flex; justify-content: flex-end; gap: 12px;">
+                <button type="button" class="btn btn-secondary" onclick="copyThreatAdvisoryReport()" style="padding: 10px 18px; font-size: 0.85rem;">
+                    📋 Copy Advisory & Report
+                </button>
+                <button type="button" class="btn btn-primary" onclick="closeThreatResolutionModal()" style="padding: 10px 24px; font-size: 0.85rem;">
+                    🛡️ Understood & Mitigate
+                </button>
+            </div>
+        </div>
+    </div>
 </main>
 {% endblock %}
 
 {% block scripts %}
 <script>
+    let isScanning = false;
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+    }
+
     async function loadStats() {
         try {
             const res = await fetch('/api/analytics/overview');
+            if (!res.ok) return;
             const data = await res.json();
-            animateCounter('totalScans', data.total_scans);
-            animateCounter('safeCount', data.safe);
-            animateCounter('suspiciousCount', data.suspicious);
-            animateCounter('maliciousCount', data.malicious);
-            animateCounter('anomalyCount', data.anomalies);
-        } catch (err) { }
+            animateCounter('totalScans', data.total_scans || 0);
+            animateCounter('safeCount', data.safe || 0);
+            animateCounter('suspiciousCount', data.suspicious || 0);
+            animateCounter('maliciousCount', data.malicious || 0);
+            animateCounter('anomalyCount', data.anomalies || 0);
+            animateCounter('homeEmailBreaches', data.email_breaches || 0);
+        } catch (err) {
+            console.error('Error loading stats:', err);
+        }
+    }
+
+    async function loadRecentActivity() {
+        const tbody = document.getElementById('recentActivityBody');
+        try {
+            const res = await fetch('/api/dashboard/activity');
+            if (!res.ok) throw new Error('Failed to fetch activity');
+            const data = await res.json();
+            const scans = Array.isArray(data) ? data : (data.recent_scans || []);
+            
+            if (scans.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color: var(--text-muted); padding: 24px;">No scan history found yet. Run your first URL scan above!</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = scans.map(item => `
+                <tr class="fade-in">
+                    <td style="white-space: nowrap;">${escapeHtml(item.scanned_at)}</td>
+                    <td style="word-break: break-all; max-width: 320px;">${escapeHtml(item.url)}</td>
+                    <td><span class="prediction-pill ${escapeHtml(item.prediction)}">${escapeHtml(item.prediction)}</span></td>
+                    <td><strong>${item.risk_score}</strong>/100</td>
+                    <td>${item.is_anomaly ? '<span class="anomaly-badge">⚡ ANOMALY</span>' : '<span style="color:var(--text-muted)">Normal</span>'}</td>
+                    <td>
+                        <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.75rem;" onclick="retestURL('${escapeHtml(item.url)}')">
+                            🔁 Scan
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        } catch (err) {
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--red); padding: 20px;">Failed to load recent activity</td></tr>`;
+        }
     }
 
     function animateCounter(id, target) {
         const el = document.getElementById(id);
+        if (!el) return;
         const start = parseInt(el.textContent) || 0;
-        const duration = 800;
+        const duration = 750;
         const startTime = performance.now();
         function update(currentTime) {
             const elapsed = currentTime - startTime;
@@ -125,56 +427,389 @@
         requestAnimationFrame(update);
     }
 
+    function fillAndScan(sampleUrl) {
+        const input = document.getElementById('urlInput');
+        input.value = sampleUrl;
+        scanURL();
+    }
+
+    function retestURL(url) {
+        const input = document.getElementById('urlInput');
+        input.value = url;
+        window.scrollTo({ top: input.offsetTop - 100, behavior: 'smooth' });
+        scanURL();
+    }
+
+    function clearUrlInputError() {
+        const urlInput = document.getElementById('urlInput');
+        const errBox = document.getElementById('scanErrorBox');
+        if (urlInput) urlInput.classList.remove('input-error');
+        if (errBox) {
+            errBox.style.display = 'none';
+        }
+    }
+
+    function showUrlInputError(message, resolution) {
+        const urlInput = document.getElementById('urlInput');
+        const errBox = document.getElementById('scanErrorBox');
+        const msgEl = document.getElementById('errorBoxMessage');
+        const resEl = document.getElementById('errorBoxResolution');
+
+        if (urlInput) {
+            urlInput.classList.remove('input-error');
+            void urlInput.offsetWidth; // Force DOM reflow to re-trigger shake animation
+            urlInput.classList.add('input-error');
+            urlInput.focus();
+        }
+
+        if (errBox && msgEl) {
+            msgEl.textContent = message;
+            if (resEl && resolution) {
+                resEl.innerHTML = `<strong style="color: var(--cyan);">How to resolve:</strong> ${escapeHtml(resolution)}`;
+            } else if (resEl) {
+                resEl.innerHTML = `<strong style="color: var(--cyan);">How to resolve:</strong> Enter a valid domain name with an extension (e.g., <code>https://example.com</code> or <code>google.com</code>) or a valid host IP without spaces.`;
+            }
+            errBox.style.display = 'block';
+            errBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        // Hide previous scan results when error occurs
+        const results = document.getElementById('scanResults');
+        if (results) results.style.display = 'none';
+
+        showToast(message, 'error');
+    }
+
+    function validateClientUrl(rawUrl) {
+        if (!rawUrl || typeof rawUrl !== 'string') {
+            return {
+                valid: false,
+                error: 'Please enter a URL to scan.',
+                resolution: 'Type or paste a web address like https://example.com or google.com into the input field.'
+            };
+        }
+        const clean = rawUrl.trim();
+        if (clean.length === 0) {
+            return {
+                valid: false,
+                error: 'URL field cannot be empty.',
+                resolution: 'Provide a target link or click one of the quick test chips above.'
+            };
+        }
+        if (clean.length < 3) {
+            return {
+                valid: false,
+                error: 'URL is too short to be a valid web address.',
+                resolution: 'Ensure you enter a full hostname (e.g., example.com).'
+            };
+        }
+        if (/\s/.test(clean)) {
+            return {
+                valid: false,
+                error: 'Invalid URL format: Web addresses cannot contain whitespace.',
+                resolution: 'Remove spaces or replace them with URL encoding (%20) in the address path.'
+            };
+        }
+        if (clean.includes('://')) {
+            const scheme = clean.split('://')[0].toLowerCase();
+            if (scheme !== 'http' && scheme !== 'https') {
+                return {
+                    valid: false,
+                    error: `Invalid protocol '${scheme}://'. CyberShield only scans HTTP and HTTPS addresses.`,
+                    resolution: 'Prefix your web link with http:// or https://.'
+                };
+            }
+        }
+        const target = clean.includes('://') ? clean : 'http://' + clean;
+        try {
+            const parsed = new URL(target);
+            const host = parsed.hostname;
+            if (!host) {
+                return {
+                    valid: false,
+                    error: 'Invalid URL: Missing domain or host address.',
+                    resolution: 'Enter a valid domain name like example.com or a public IP address.'
+                };
+            }
+            if (host === 'localhost' || host === '127.0.0.1') {
+                return { valid: true };
+            }
+            const ipv4Regex = /^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
+            if (ipv4Regex.test(host)) {
+                return { valid: true };
+            }
+            const domainRegex = /^(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$/;
+            if (!domainRegex.test(host)) {
+                return {
+                    valid: false,
+                    error: `Invalid domain format '${host}'.`,
+                    resolution: 'Ensure the domain has a valid extension (e.g., .com, .org, .net, or .io). Example: google.com or https://example.com/login.'
+                };
+            }
+            return { valid: true };
+        } catch (e) {
+            return {
+                valid: false,
+                error: 'Malformed URL syntax. Please enter a valid web address.',
+                resolution: 'Check for special characters or typos in the URL structure.'
+            };
+        }
+    }
+
     async function scanURL() {
+        if (isScanning) return;
         const urlInput = document.getElementById('urlInput');
         const scanBtn = document.getElementById('scanBtn');
         const url = urlInput.value.trim();
-        if (!url) return;
 
+        clearUrlInputError();
+
+        // Perform client-side URL syntax validation
+        const valResult = validateClientUrl(url);
+        if (!valResult.valid) {
+            showUrlInputError(valResult.error, valResult.resolution);
+            return;
+        }
+
+        isScanning = true;
         scanBtn.classList.add('loading');
-        scanBtn.textContent = '';
+        scanBtn.textContent = 'ANALYZING...';
+
         try {
             const res = await fetch('/api/scan', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ url })
             });
+
             const data = await res.json();
-            if (data.error) { alert(data.error); return; }
+
+            if (!res.ok || data.error) {
+                showUrlInputError(data.error || 'Scan analysis request failed.', 'Check that the URL is a reachable web address and conforms to standard URL formatting.');
+                return;
+            }
+
+            clearUrlInputError();
             showResults(data);
+            showToast(`Scan complete: ${data.prediction.toUpperCase()} (Risk Score: ${data.risk_score})`, data.prediction === 'safe' ? 'success' : (data.prediction === 'malicious' ? 'error' : 'warning'));
             loadStats();
-        } catch (err) { alert('Scan failed'); }
-        finally { scanBtn.classList.remove('loading'); scanBtn.textContent = '⚡ SCAN'; }
+            loadRecentActivity();
+        } catch (err) {
+            showUrlInputError('Network error while connecting to scan engine.', 'Verify that your CyberShield local server is running and try again.');
+        } finally {
+            isScanning = false;
+            scanBtn.classList.remove('loading');
+            scanBtn.textContent = '⚡ SCAN';
+        }
     }
 
     function showResults(data) {
         const results = document.getElementById('scanResults');
+        results.style.display = 'block';
+
         const header = document.getElementById('resultHeader');
         const badge = document.getElementById('resultBadge');
         header.className = 'result-header ' + data.prediction;
         badge.className = 'result-badge ' + data.prediction;
+
         const icons = { safe: '✅', suspicious: '⚠️', malicious: '🚨' };
-        badge.innerHTML = `${icons[data.prediction]} ${data.prediction.toUpperCase()}`;
+        badge.innerHTML = `${icons[data.prediction] || '🔍'} ${data.prediction.toUpperCase()}`;
+
         document.getElementById('riskScore').textContent = data.risk_score;
         const gauge = document.getElementById('riskGauge');
         gauge.className = 'risk-gauge-fill ' + data.prediction;
         gauge.style.width = data.risk_score + '%';
+
         document.getElementById('confidenceScore').textContent = data.confidence + '%';
         document.getElementById('malProb').textContent = data.malicious_probability + '%';
+
         const anomalyEl = document.getElementById('anomalyStatus');
-        anomalyEl.innerHTML = data.is_anomaly ? '<span class="anomaly-badge">⚡ ANOMALY</span>' : '<span style="color:var(--green)">Normal</span>';
-        
+        anomalyEl.innerHTML = data.is_anomaly
+            ? '<span class="anomaly-badge">⚡ ANOMALY DETECTED</span>'
+            : '<span style="color:var(--green)">Normal Pattern</span>';
+
+        // 1. Render Explainable AI (XAI)
+        renderXAI(data.explanation, data.prediction);
+
+        // 2. Render Threat Intelligence
+        renderThreatIntel(data.threat_intel);
+
+        // 3. Render 20 Features
         const featGrid = document.getElementById('featuresGrid');
         featGrid.innerHTML = '';
-        for (const [key, value] of Object.entries(data.features)) {
-            const tag = document.createElement('div');
-            tag.className = 'feature-tag';
-            const displayVal = typeof value === 'number' ? (Number.isInteger(value) ? value : value.toFixed(3)) : value;
-            tag.innerHTML = `<span class="name">${key}</span><span class="value">${displayVal}</span>`;
-            featGrid.appendChild(tag);
+        if (data.features) {
+            for (const [key, value] of Object.entries(data.features)) {
+                const tag = document.createElement('div');
+                tag.className = 'feature-tag';
+                const displayVal = typeof value === 'number' ? (Number.isInteger(value) ? value : value.toFixed(3)) : value;
+                tag.innerHTML = `<span class="name">${escapeHtml(key)}</span><span class="value">${escapeHtml(String(displayVal))}</span>`;
+                featGrid.appendChild(tag);
+            }
         }
+
         results.classList.add('visible');
-        if (data.prediction === 'malicious') playAlertSound();
+        window.currentThreatScanData = data;
+        const advisoryBtn = document.getElementById('viewAdvisoryBtn');
+        const inlineAdvisory = document.getElementById('inlineThreatResolutionBox');
+        const inlineDomain = document.getElementById('inlineThreatDomain');
+
+        // Automatically display Threat Resolution Playbook under scan metrics if threat detected
+        if (data.prediction === 'malicious' || (data.prediction === 'suspicious' && data.is_anomaly) || data.risk_score >= 60) {
+            playAlertSound();
+            if (advisoryBtn) advisoryBtn.style.display = 'inline-flex';
+            if (inlineAdvisory) {
+                inlineAdvisory.style.display = 'block';
+                let host = data.url || document.getElementById('urlInput').value.trim() || 'target host';
+                try {
+                    const p = new URL(host.startsWith('http') ? host : 'http://' + host);
+                    host = p.hostname;
+                } catch(e) {}
+                if (inlineDomain) inlineDomain.textContent = host;
+            }
+            setTimeout(() => {
+                openThreatResolutionModal(data);
+            }, 350);
+        } else {
+            if (advisoryBtn) advisoryBtn.style.display = 'none';
+            if (inlineAdvisory) inlineAdvisory.style.display = 'none';
+        }
+    }
+
+    function renderXAI(explanation, prediction) {
+        const narrativeBox = document.getElementById('shapNarrative');
+        const tableBody = document.getElementById('factorsTableBody');
+
+        if (!explanation) {
+            narrativeBox.textContent = 'No local feature attribution available for this prediction.';
+            narrativeBox.className = 'narrative-box ' + prediction;
+            tableBody.innerHTML = '<tr><td colspan="4" style="color:var(--text-muted);text-align:center;">No factors available.</td></tr>';
+            return;
+        }
+
+        // Narrative
+        narrativeBox.className = 'narrative-box ' + prediction;
+        narrativeBox.textContent = explanation.summary_narrative || explanation.narrative || 'Explainable AI analysis generated.';
+
+        // Top Factors Table
+        const topFactors = explanation.top_features || explanation.top_factors || [];
+        if (topFactors.length === 0) {
+            tableBody.innerHTML = '<tr><td colspan="4" style="color:var(--text-muted);text-align:center;">No significant deviation from baseline.</td></tr>';
+        } else {
+            tableBody.innerHTML = topFactors.map(f => {
+                const isRiskInc = f.direction === 'increases_malicious_prediction' || f.impact === 'increases_risk' || f.shap_value > 0;
+                const impactClass = isRiskInc ? 'positive' : 'negative';
+                const impactLabel = isRiskInc ? `+${Math.abs(f.shap_value).toFixed(3)} Risk` : `-${Math.abs(f.shap_value).toFixed(3)} Safe`;
+                const valDisplay = typeof f.value === 'number' ? (Number.isInteger(f.value) ? f.value : f.value.toFixed(3)) : f.value;
+                const featTitle = f.display_name || f.feature;
+                return `
+                    <tr>
+                        <td><strong>${escapeHtml(featTitle)}</strong></td>
+                        <td style="font-family:'Share Tech Mono', monospace;">${escapeHtml(String(valDisplay))}</td>
+                        <td><span class="impact-badge ${impactClass}">${impactLabel}</span></td>
+                        <td style="color: var(--text-secondary);">${escapeHtml(f.explanation || '')}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // SHAP Plotly Bar Chart
+        renderShapChart(explanation);
+    }
+
+    function renderShapChart(explanation) {
+        const chartDiv = document.getElementById('shapChart');
+        const factors = explanation.top_features || explanation.top_factors || [];
+        if (!factors || factors.length === 0) {
+            chartDiv.innerHTML = '<div style="color:var(--text-muted);text-align:center;padding:40px;">Insufficient attribution data for chart</div>';
+            return;
+        }
+
+        // Sort by magnitude
+        const items = [...factors].reverse();
+        const yLabels = items.map(f => (f.display_name || f.feature).replace(/_/g, ' '));
+        const xValues = items.map(f => f.shap_value);
+        const colors = items.map(f => f.shap_value >= 0 ? '#ff3366' : '#00ff88');
+
+        const trace = {
+            type: 'bar',
+            orientation: 'h',
+            x: xValues,
+            y: yLabels,
+            marker: {
+                color: colors,
+                opacity: 0.85
+            },
+            text: xValues.map(v => (v > 0 ? '+' : '') + v.toFixed(3)),
+            textposition: 'auto',
+            hoverinfo: 'x+y'
+        };
+
+        const layout = {
+            paper_bgcolor: 'rgba(0,0,0,0)',
+            plot_bgcolor: 'rgba(0,0,0,0)',
+            font: { family: 'Rajdhani, sans-serif', color: '#8b95a5' },
+            margin: { l: 160, r: 40, t: 10, b: 40 },
+            xaxis: {
+                title: 'SHAP Value (Contribution to Malicious Probability)',
+                zeroline: true,
+                zerolinecolor: 'rgba(0, 245, 255, 0.4)',
+                gridcolor: 'rgba(0, 245, 255, 0.08)'
+            },
+            yaxis: {
+                automargin: true,
+                tickfont: { color: '#e8eaed', size: 12 }
+            }
+        };
+
+        Plotly.newPlot('shapChart', [trace], layout, { responsive: true, displayModeBar: false });
+    }
+
+    function renderThreatIntel(intel) {
+        const container = document.getElementById('threatIntelGrid');
+        if (!intel) {
+            container.innerHTML = '<div style="color:var(--text-muted);">No threat intelligence available.</div>';
+            return;
+        }
+
+        const isDnsResolved = intel.dns_status === 'resolved' || intel.dns_resolved === true;
+        const ipVal = intel.primary_ip || (intel.resolved_ips && intel.resolved_ips[0]) || intel.ip_address || 'N/A';
+        const ipDisplay = isDnsResolved ? ipVal : 'Unresolved / Offline Domain';
+        const tldRiskColor = intel.tld_reputation === 'high_risk' ? 'var(--red)' : (intel.tld_reputation === 'suspicious' ? 'var(--yellow)' : 'var(--green)');
+        const protoText = intel.protocol || (intel.is_https ? 'HTTPS (TLS Encrypted)' : 'HTTP (Unencrypted)');
+        const protoDisplay = (protoText.includes('HTTPS') || intel.is_https)
+            ? '<span style="color:var(--green)">🔒 ' + escapeHtml(protoText) + '</span>'
+            : '<span style="color:var(--yellow)">⚠️ ' + escapeHtml(protoText) + '</span>';
+
+        const indicators = intel.risk_indicators || intel.indicators || [];
+        let indicatorsHtml = '<span style="color:var(--green)">No threat indicators flagged</span>';
+        if (indicators.length > 0) {
+            indicatorsHtml = indicators.map(ind => `<div style="color:var(--red); font-size:0.8rem;">• ${escapeHtml(ind)}</div>`).join('');
+        }
+
+        const hostDisplay = intel.hostname || intel.domain || 'N/A';
+
+        container.innerHTML = `
+            <div class="threat-intel-card">
+                <span class="threat-intel-title">Host & Domain</span>
+                <span class="threat-intel-value">${escapeHtml(hostDisplay)}</span>
+            </div>
+            <div class="threat-intel-card">
+                <span class="threat-intel-title">Resolved IP Address</span>
+                <span class="threat-intel-value" style="color: ${isDnsResolved ? 'var(--cyan)' : 'var(--text-muted)'};">${escapeHtml(ipDisplay)}</span>
+            </div>
+            <div class="threat-intel-card">
+                <span class="threat-intel-title">Protocol & Transport</span>
+                <span class="threat-intel-value">${protoDisplay}</span>
+            </div>
+            <div class="threat-intel-card">
+                <span class="threat-intel-title">TLD Reputation</span>
+                <span class="threat-intel-value" style="color: ${tldRiskColor};">${escapeHtml(intel.tld_reputation || 'standard').toUpperCase()}</span>
+            </div>
+            <div class="threat-intel-card" style="grid-column: 1 / -1;">
+                <span class="threat-intel-title">Security & Infrastructure Indicators</span>
+                <div style="margin-top: 4px;">${indicatorsHtml}</div>
+            </div>
+        `;
     }
 
     function playAlertSound() {
@@ -182,14 +817,133 @@
             const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
             const osc = audioCtx.createOscillator();
             const gain = audioCtx.createGain();
-            osc.connect(gain); gain.connect(audioCtx.destination);
-            osc.frequency.value = 800; osc.type = 'square';
-            gain.gain.value = 0.1; osc.start();
-            setTimeout(() => { osc.frequency.value = 400; setTimeout(() => osc.stop(), 150); }, 150);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.value = 800;
+            osc.type = 'square';
+            gain.gain.value = 0.08;
+            osc.start();
+            setTimeout(() => {
+                osc.frequency.value = 400;
+                setTimeout(() => osc.stop(), 150);
+            }, 150);
         } catch(e) {}
     }
 
-    document.getElementById('urlInput').addEventListener('keypress', (e) => { if (e.key === 'Enter') scanURL(); });
+    // ── Threat Resolution Advisory Modal Logic ──
+    function openThreatResolutionModal(data) {
+        data = data || window.currentThreatScanData;
+        if (!data) return;
+
+        const modal = document.getElementById('threatResolutionModal');
+        const urlEl = document.getElementById('threatModalUrl');
+        const domainEl = document.getElementById('threatModalDomain');
+        const verdictEl = document.getElementById('threatModalVerdict');
+        const riskEl = document.getElementById('threatModalRisk');
+        const anomalyEl = document.getElementById('threatModalAnomaly');
+        const titleEl = document.getElementById('threatModalTitle');
+
+        const rawUrl = data.url || document.getElementById('urlInput').value.trim() || 'Unknown target';
+        urlEl.textContent = rawUrl;
+
+        // Parse domain
+        let domain = rawUrl;
+        try {
+            const parsed = new URL(rawUrl.startsWith('http') ? rawUrl : 'http://' + rawUrl);
+            domain = parsed.hostname;
+        } catch (e) {
+            domain = rawUrl.split('/')[0];
+        }
+        domainEl.textContent = domain || 'target host';
+
+        const isMal = data.prediction === 'malicious';
+        verdictEl.textContent = (data.prediction || 'MALICIOUS').toUpperCase();
+        verdictEl.style.color = isMal ? 'var(--red)' : 'var(--yellow)';
+
+        riskEl.textContent = `${data.risk_score || 0} / 100 (${data.malicious_probability || 0}%)`;
+
+        if (data.is_anomaly) {
+            anomalyEl.innerHTML = '<span class="anomaly-badge" style="color:var(--magenta);font-weight:700;">⚡ ZERO-DAY ANOMALY</span>';
+            titleEl.textContent = 'ZERO-DAY ANOMALY & THREAT DETECTED: ACTION REQUIRED';
+        } else {
+            anomalyEl.innerHTML = '<span style="color:var(--text-secondary)">Signature Match</span>';
+            titleEl.textContent = 'CRITICAL THREAT DETECTED: ACTION REQUIRED';
+        }
+
+        modal.classList.add('active');
+    }
+
+    function closeThreatResolutionModal() {
+        const modal = document.getElementById('threatResolutionModal');
+        if (modal) modal.classList.remove('active');
+    }
+
+    function copyThreatAdvisoryReport() {
+        const data = window.currentThreatScanData || {};
+        const url = data.url || document.getElementById('urlInput').value.trim() || 'N/A';
+        const risk = data.risk_score || 'N/A';
+        const pred = (data.prediction || 'MALICIOUS').toUpperCase();
+        const prob = data.malicious_probability || 'N/A';
+        const anomaly = data.is_anomaly ? 'YES (Unseen Pattern Anomaly)' : 'NO';
+
+        const report = `=====================================================
+CYBERSHIELD 2.0 - SECURITY THREAT ADVISORY & INCIDENT REPORT
+=====================================================
+Target URL: ${url}
+Threat Verdict: ${pred}
+Risk Score: ${risk} / 100
+Malicious Probability: ${prob}%
+Zero-Day Anomaly Detected: ${anomaly}
+
+RECOMMENDED RESOLUTION & MITIGATION ACTIONS:
+1. IMMEDIATE CONTAINMENT: Do not open, click, or browse to this destination.
+2. NETWORK BLOCK: Add host domain to local DNS sinkhole & perimeter firewall egress blocklist.
+3. CREDENTIAL RESET: If already visited, immediately rotate user passwords and invalidate active OAuth sessions.
+4. WORKSTATION AUDIT: Isolate endpoint workstation from local LAN and trigger full antivirus / EDR system scan.
+5. REPORT IoC: Escalate to internal SOC and report URL hash to Google Safe Browsing / VirusTotal.
+
+Generated by CyberShield Security Intelligence Platform
+=====================================================`;
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(report).then(() => {
+                showToast('Incident Advisory & Report copied to clipboard!', 'success');
+            }).catch(() => {
+                fallbackCopyText(report);
+            });
+        } else {
+            fallbackCopyText(report);
+        }
+    }
+
+    function fallbackCopyText(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Incident Advisory & Report copied to clipboard!', 'success');
+    }
+
+    // Modal click outside & ESC key handling
+    document.getElementById('threatResolutionModal').addEventListener('click', (e) => {
+        if (e.target.id === 'threatResolutionModal') closeThreatResolutionModal();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeThreatResolutionModal();
+    });
+
+    document.getElementById('urlInput').addEventListener('input', () => {
+        clearUrlInputError();
+    });
+
+    document.getElementById('urlInput').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') scanURL();
+    });
+
+    // Initialize home page
     loadStats();
+    loadRecentActivity();
 </script>
 {% endblock %}

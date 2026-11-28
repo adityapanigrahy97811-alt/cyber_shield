@@ -1,57 +1,328 @@
 {% extends "layout.html" %}
 
-{% block title %}CyberShield | Analytics Dashboard{% endblock %}
-{% block extra_head %}<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>{% endblock %}
+{% block title %}CyberShield | Analytics & Threat Intelligence{% endblock %}
+{% block meta %}<meta name="description" content="CyberShield - ML model performance, threat distribution, risk histograms, and behavioral telemetry">{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+{% endblock %}
 
 {% block content %}
 <main class="main-content">
     <div class="page-header slide-up">
-        <h2><span class="icon">📊</span> Analytics Dashboard</h2>
-        <p>ML model performance metrics and threat distribution</p>
+        <h2><span class="icon">📊</span> Security Analytics & Telemetry</h2>
+        <p>Real-time machine learning model performance, threat distribution histograms, and behavioral telemetry</p>
     </div>
 
-    <!-- Stats Grid -->
+    <!-- Controls Toolbar: Timeframe Selector & Refresh -->
+    <div class="card slide-up" style="margin-bottom: 24px; padding: 18px 24px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+            <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">Timeframe:</span>
+                <div class="timeframe-selector" id="timeframeSelector">
+                    <button class="timeframe-btn" onclick="setTimeframe('7d', this)">Last 7 Days</button>
+                    <button class="timeframe-btn" onclick="setTimeframe('30d', this)">Last 30 Days</button>
+                    <button class="timeframe-btn" onclick="setTimeframe('90d', this)">Last 90 Days</button>
+                    <button class="timeframe-btn active" onclick="setTimeframe('all', this)">All Time</button>
+                </div>
+            </div>
+
+            <button class="btn btn-secondary" onclick="refreshAnalytics()" style="padding: 8px 16px;">
+                🔄 Refresh Telemetry
+            </button>
+        </div>
+    </div>
+
+    <!-- Performance Stats Grid -->
     <div class="stats-grid slide-up" id="statsGrid">
-        <div class="stat-card cyan"><div class="stat-value" id="modelAccuracy">—</div><div class="stat-label">Model Accuracy</div></div>
-        <div class="stat-card green"><div class="stat-value" id="modelPrecision">—</div><div class="stat-label">Precision</div></div>
-        <div class="stat-card red"><div class="stat-value" id="modelAUC">—</div><div class="stat-label">AUC-ROC</div></div>
+        <div class="stat-card cyan">
+            <div class="stat-icon">🎯</div>
+            <div class="stat-value" id="modelAccuracy">—</div>
+            <div class="stat-label">Model Accuracy</div>
+        </div>
+        <div class="stat-card green">
+            <div class="stat-icon">⚖️</div>
+            <div class="stat-value" id="modelPrecision">—</div>
+            <div class="stat-label">Precision</div>
+        </div>
+        <div class="stat-card red">
+            <div class="stat-icon">📈</div>
+            <div class="stat-value" id="modelAUC">—</div>
+            <div class="stat-label">AUC-ROC</div>
+        </div>
+        <div class="stat-card magenta">
+            <div class="stat-icon">🛡️</div>
+            <div class="stat-value" id="periodScans">0</div>
+            <div class="stat-label">Scans In Timeframe</div>
+        </div>
     </div>
 
-    <!-- Charts Table -->
-    <div class="charts-grid slide-up">
-        <div class="chart-card"><div class="chart-title">🥧 Distribution</div><div class="chart-container" id="pieChart"></div></div>
-        <div class="chart-card"><div class="chart-title">📊 Daily Activity</div><div class="chart-container" id="barChart"></div></div>
+    <!-- Main Analytics Charts Grid (4 Dynamic Plotly Charts) -->
+    <div class="charts-grid slide-up" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(450px, 1fr)); gap: 24px; margin-top: 24px;">
+        <!-- Chart 1: Verdict Distribution Donut -->
+        <div class="chart-card">
+            <div class="chart-title">🥧 Threat Verdict Distribution</div>
+            <div class="chart-container" id="donutChart" style="height: 350px;"></div>
+        </div>
+
+        <!-- Chart 2: Daily Scan Activity -->
+        <div class="chart-card">
+            <div class="chart-title">📊 Scan Activity Over Time</div>
+            <div class="chart-container" id="activityBarChart" style="height: 350px;"></div>
+        </div>
+
+        <!-- Chart 3: Risk Score Distribution Histogram -->
+        <div class="chart-card">
+            <div class="chart-title">📶 Risk Score Distribution (0 - 100)</div>
+            <div class="chart-container" id="riskHistogramChart" style="height: 350px;"></div>
+        </div>
+
+        <!-- Chart 4: Top Detected Threat Characteristics -->
+        <div class="chart-card">
+            <div class="chart-title">🚨 Top Detected Threat Characteristics</div>
+            <div class="chart-container" id="threatFactorsChart" style="height: 350px;"></div>
+        </div>
     </div>
 </main>
 {% endblock %}
 
 {% block scripts %}
 <script>
-    async function loadMetrics() {
-        const res = await fetch('/api/analytics/model');
-        const data = await res.json();
-        if (data.random_forest) {
-            document.getElementById('modelAccuracy').textContent = (data.random_forest.accuracy * 100).toFixed(1) + '%';
-            document.getElementById('modelPrecision').textContent = (data.random_forest.precision * 100).toFixed(1) + '%';
-            document.getElementById('modelAUC').textContent = (data.random_forest.auc_roc * 100).toFixed(1) + '%';
+    let currentTimeframe = 'all';
+
+    function setTimeframe(tf, el) {
+        currentTimeframe = tf;
+        document.querySelectorAll('#timeframeSelector .timeframe-btn').forEach(btn => btn.classList.remove('active'));
+        if (el) el.classList.add('active');
+        loadAllAnalytics();
+    }
+
+    function refreshAnalytics() {
+        showToast('Refreshing telemetry data...', 'info');
+        loadAllAnalytics();
+    }
+
+    async function loadModelMetrics() {
+        try {
+            const res = await fetch('/api/analytics/model');
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data.random_forest) {
+                const rf = data.random_forest;
+                document.getElementById('modelAccuracy').textContent = (rf.accuracy * 100).toFixed(1) + '%';
+                document.getElementById('modelPrecision').textContent = (rf.precision * 100).toFixed(1) + '%';
+                document.getElementById('modelAUC').textContent = (rf.auc_roc * 100).toFixed(1) + '%';
+            }
+        } catch (err) {
+            console.error('Failed to load model metrics:', err);
         }
     }
-    async function loadCharts() {
-        const overview = await (await fetch('/api/analytics/overview')).json();
-        Plotly.newPlot('pieChart', [{
-            values: [overview.safe, overview.suspicious, overview.malicious],
-            labels: ['Safe', 'Suspicious', 'Malicious'],
-            type: 'pie', hole: 0.4,
-            marker: { colors: ['#00ff88', '#ffcc00', '#ff3366'] }
-        }], { paper_bgcolor: 'rgba(0,0,0,0)', font: { color: '#8b95a5' }, margin: { t: 20, b: 20 } });
-        
-        const daily = await (await fetch('/api/analytics/daily')).json();
-        Plotly.newPlot('barChart', [{
-            x: daily.map(d => d.date),
-            y: daily.map(d => d.total),
-            type: 'bar', marker: { color: '#00f5ff' }
-        }], { paper_bgcolor: 'rgba(0,0,0,0)', font: { color: '#8b95a5' }, margin: { t: 20, b: 20 } });
+
+    async function loadAllAnalytics() {
+        try {
+            // Fetch extended analytics for chosen timeframe
+            const resExt = await fetch(`/api/analytics/extended?timeframe=${currentTimeframe}`);
+            const extData = await resExt.json();
+
+            // Fetch daily activity
+            const resDaily = await fetch('/api/analytics/daily');
+            const dailyData = await resDaily.json();
+
+            const overview = extData.overview || extData;
+            const total = overview.total ?? overview.total_scans ?? 0;
+            document.getElementById('periodScans').textContent = total;
+
+            renderDonutChart(overview);
+            renderActivityChart(dailyData);
+            renderRiskHistogram(extData.risk_distribution || {});
+            renderThreatCharacteristics(extData.top_characteristics || extData.top_threat_characteristics || []);
+
+        } catch (err) {
+            console.error('Failed to load telemetry charts:', err);
+            showToast('Error rendering analytics charts', 'error');
+        }
     }
-    loadMetrics(); loadCharts();
+
+    const commonLayout = {
+        paper_bgcolor: 'rgba(0,0,0,0)',
+        plot_bgcolor: 'rgba(0,0,0,0)',
+        font: { family: 'Rajdhani, sans-serif', color: '#8b95a5' }
+    };
+
+    function renderDonutChart(overview) {
+        const total = overview.total ?? overview.total_scans ?? 0;
+        if (total === 0) {
+            document.getElementById('donutChart').innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-state-icon">🥧</div>
+                    <div class="empty-state-text">No scans recorded in this timeframe</div>
+                </div>`;
+            return;
+        }
+
+        const safe = overview.safe || 0;
+        const sus = overview.suspicious || 0;
+        const mal = overview.malicious || 0;
+
+        const trace = {
+            values: [safe, sus, mal],
+            labels: ['Safe', 'Suspicious', 'Malicious'],
+            type: 'pie',
+            hole: 0.55,
+            marker: {
+                colors: ['#00ff88', '#ffcc00', '#ff3366'],
+                line: { color: '#0a0e17', width: 2 }
+            },
+            textinfo: 'label+percent',
+            hoverinfo: 'label+value+percent'
+        };
+
+        const layout = {
+            ...commonLayout,
+            margin: { t: 20, b: 20, l: 20, r: 20 },
+            showlegend: true,
+            legend: { orientation: 'h', x: 0.1, y: -0.1 }
+        };
+
+        Plotly.newPlot('donutChart', [trace], layout, { responsive: true, displayModeBar: false });
+    }
+
+    function renderActivityChart(dailyData) {
+        if (!dailyData || dailyData.length === 0) {
+            document.getElementById('activityBarChart').innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-state-icon">📊</div>
+                    <div class="empty-state-text">No daily activity recorded</div>
+                </div>`;
+            return;
+        }
+
+        const dates = dailyData.map(d => d.date);
+        const safeCounts = dailyData.map(d => d.safe);
+        const susCounts = dailyData.map(d => d.suspicious);
+        const malCounts = dailyData.map(d => d.malicious);
+
+        const traces = [
+            { name: 'Safe', x: dates, y: safeCounts, type: 'bar', marker: { color: '#00ff88' } },
+            { name: 'Suspicious', x: dates, y: susCounts, type: 'bar', marker: { color: '#ffcc00' } },
+            { name: 'Malicious', x: dates, y: malCounts, type: 'bar', marker: { color: '#ff3366' } }
+        ];
+
+        const layout = {
+            ...commonLayout,
+            barmode: 'stack',
+            margin: { t: 30, b: 40, l: 50, r: 20 },
+            xaxis: {
+                type: 'category',
+                gridcolor: 'rgba(0, 245, 255, 0.05)',
+                tickangle: -30
+            },
+            yaxis: {
+                title: 'Scans',
+                gridcolor: 'rgba(0, 245, 255, 0.05)',
+                dtick: 1
+            },
+            legend: { orientation: 'h', x: 0.1, y: 1.15 }
+        };
+
+        Plotly.newPlot('activityBarChart', traces, layout, { responsive: true, displayModeBar: false });
+    }
+
+    function renderRiskHistogram(dist) {
+        const labels = Object.keys(dist);
+        const counts = Object.values(dist);
+        const total = counts.reduce((a, b) => a + b, 0);
+
+        if (total === 0) {
+            document.getElementById('riskHistogramChart').innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-state-icon">📶</div>
+                    <div class="empty-state-text">No risk data recorded in this period</div>
+                </div>`;
+            return;
+        }
+
+        // Color buckets from green (low) to red (high)
+        const bucketColors = ['#00ff88', '#88ff00', '#ffcc00', '#ff6b35', '#ff3366'];
+
+        const trace = {
+            x: labels,
+            y: counts,
+            type: 'bar',
+            marker: {
+                color: bucketColors,
+                opacity: 0.85,
+                line: { color: 'rgba(0, 245, 255, 0.3)', width: 1 }
+            },
+            text: counts.map(c => c > 0 ? c : ''),
+            textposition: 'auto'
+        };
+
+        const layout = {
+            ...commonLayout,
+            margin: { t: 30, b: 40, l: 50, r: 20 },
+            xaxis: {
+                title: 'Risk Score Range',
+                gridcolor: 'rgba(0, 245, 255, 0.05)'
+            },
+            yaxis: {
+                title: 'Scan Count',
+                gridcolor: 'rgba(0, 245, 255, 0.05)',
+                dtick: 1
+            }
+        };
+
+        Plotly.newPlot('riskHistogramChart', [trace], layout, { responsive: true, displayModeBar: false });
+    }
+
+    function renderThreatCharacteristics(factors) {
+        if (!factors || factors.length === 0) {
+            document.getElementById('threatFactorsChart').innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-state-icon">🚨</div>
+                    <div class="empty-state-text">No threat characteristics detected in this period</div>
+                </div>`;
+            return;
+        }
+
+        // Sort descending
+        const items = [...factors].reverse();
+        const yLabels = items.map(f => f.name || f.label);
+        const xValues = items.map(f => f.count);
+
+        const trace = {
+            x: xValues,
+            y: yLabels,
+            type: 'bar',
+            orientation: 'h',
+            marker: {
+                color: '#ff3366',
+                opacity: 0.85,
+                line: { color: 'rgba(255, 51, 102, 0.5)', width: 1 }
+            },
+            text: xValues.map(v => `${v} scans`),
+            textposition: 'auto'
+        };
+
+        const layout = {
+            ...commonLayout,
+            margin: { t: 20, b: 40, l: 180, r: 30 },
+            xaxis: {
+                title: 'Triggered Scans Count',
+                gridcolor: 'rgba(0, 245, 255, 0.05)',
+                dtick: 1
+            },
+            yaxis: {
+                automargin: true,
+                tickfont: { color: '#e8eaed', size: 12 }
+            }
+        };
+
+        Plotly.newPlot('threatFactorsChart', [trace], layout, { responsive: true, displayModeBar: false });
+    }
+
+    // Initial load
+    loadModelMetrics();
+    loadAllAnalytics();
 </script>
 {% endblock %}

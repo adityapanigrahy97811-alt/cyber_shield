@@ -1,0 +1,68 @@
+{
+  "random_forest": {
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1_score": 1.0,
+    "auc_roc": 1.0,
+    "confusion_matrix": [
+      [
+        35,
+        0
+      ],
+      [
+        0,
+        27
+      ]
+    ],
+    "train_size": 186,
+    "test_size": 62
+  },
+  "logistic_regression": {
+    "accuracy": 1.0
+  },
+  "feature_importance": {
+    "has_suspicious_tld": 0.2153071718106301,
+    "num_suspicious_keywords": 0.1904831682652495,
+    "domain_length": 0.16592425618237525,
+    "num_hyphens": 0.0907947565232187,
+    "num_subdomains": 0.07864993390130973,
+    "url_length": 0.05297970358261037,
+    "url_entropy": 0.03658481661435197,
+    "num_dots": 0.03063575481338225,
+    "path_length": 0.029801007832123205,
+    "num_slashes": 0.02552772083298459,
+    "digit_ratio": 0.02406009179154521,
+    "has_ip_address": 0.02083391923030052,
+    "num_digits": 0.018365071359972132,
+    "is_https": 0.008970376542743519,
+    "num_special_chars": 0.007630921770650454,
+    "num_equals": 0.001675838281103807,
+    "num_question_marks": 0.0015970754088235673,
+    "num_underscores": 0.00017841525662517634,
+    "num_ampersands": 9.792505168947426e-18,
+    "num_at_symbols": 0.0
+  },
+  "feature_names": [
+    "url_length",
+    "num_dots",
+    "num_hyphens",
+    "num_underscores",
+    "num_slashes",
+    "num_question_marks",
+    "num_ampersands",
+    "num_equals",
+    "num_at_symbols",
+    "is_https",
+    "has_ip_address",
+    "domain_length",
+    "path_length",
+    "num_subdomains",
+    "num_suspicious_keywords",
+    "has_suspicious_tld",
+    "num_digits",
+    "num_special_chars",
+    "url_entropy",
+    "digit_ratio"
+  ]
+}
