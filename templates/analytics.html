@@ -33,32 +33,60 @@
         </div>
     </div>
 
-    <!-- Performance Stats Grid -->
-    <div class="stats-grid slide-up" id="statsGrid">
+    <!-- Performance & Live Telemetry Stats Grid (3x2) -->
+    <div class="stats-grid kpi-grid-3x2 slide-up" id="statsGrid">
         <div class="stat-card cyan">
-            <div class="stat-icon">🎯</div>
+            <div class="stat-top-row">
+                <div class="stat-icon">🎯</div>
+                <span class="stat-chip">RANDOM FOREST</span>
+            </div>
             <div class="stat-value" id="modelAccuracy">—</div>
             <div class="stat-label">Model Accuracy</div>
         </div>
         <div class="stat-card green">
-            <div class="stat-icon">⚖️</div>
+            <div class="stat-top-row">
+                <div class="stat-icon">⚖️</div>
+                <span class="stat-chip safe" id="modelF1Chip">F1 —</span>
+            </div>
             <div class="stat-value" id="modelPrecision">—</div>
             <div class="stat-label">Precision</div>
         </div>
         <div class="stat-card red">
-            <div class="stat-icon">📈</div>
+            <div class="stat-top-row">
+                <div class="stat-icon">📈</div>
+                <span class="stat-chip" id="modelCorpusChip">ROC</span>
+            </div>
             <div class="stat-value" id="modelAUC">—</div>
             <div class="stat-label">AUC-ROC</div>
         </div>
         <div class="stat-card magenta">
-            <div class="stat-icon">🛡️</div>
+            <div class="stat-top-row">
+                <div class="stat-icon">🛡️</div>
+                <span class="stat-chip magenta" id="periodTimeframeChip">ALL TIME</span>
+            </div>
             <div class="stat-value" id="periodScans">0</div>
             <div class="stat-label">Scans In Timeframe</div>
+        </div>
+        <div class="stat-card yellow">
+            <div class="stat-top-row">
+                <div class="stat-icon">⚡</div>
+                <span class="stat-chip warning" id="periodAvgRiskChip">RISK INDEX</span>
+            </div>
+            <div class="stat-value" id="periodAvgRisk">0.0%</div>
+            <div class="stat-label">Avg Threat Risk</div>
+        </div>
+        <div class="stat-card cyan">
+            <div class="stat-top-row">
+                <div class="stat-icon">🔮</div>
+                <span class="stat-chip" id="periodAnomalyChip">0 ANOMALIES</span>
+            </div>
+            <div class="stat-value" id="periodThreatRate">0.0%</div>
+            <div class="stat-label">Flagged Threat Rate</div>
         </div>
     </div>
 
     <!-- Main Analytics Charts Grid (4 Dynamic Plotly Charts) -->
-    <div class="charts-grid slide-up" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(450px, 1fr)); gap: 24px; margin-top: 24px;">
+    <div class="charts-grid slide-up" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 450px), 1fr)); gap: 24px; margin-top: 24px;">
         <!-- Chart 1: Verdict Distribution Donut -->
         <div class="chart-card">
             <div class="chart-title">🥧 Threat Verdict Distribution</div>
@@ -83,6 +111,12 @@
             <div class="chart-container" id="threatFactorsChart" style="height: 350px;"></div>
         </div>
     </div>
+
+    <!-- Chart 5: Global Random Forest Feature Importance -->
+    <div class="chart-card slide-up" style="margin-top: 24px;">
+        <div class="chart-title">🧬 Global Random Forest Feature Importance Weights</div>
+        <div class="chart-container" id="analyticsFeatureChart" style="height: 360px;"></div>
+    </div>
 </main>
 {% endblock %}
 
@@ -102,17 +136,25 @@
         loadAllAnalytics();
     }
 
+    let latestAnalyticsModelData = null;
+
     async function loadModelMetrics() {
         try {
             const res = await fetch('/api/analytics/model');
             if (!res.ok) return;
             const data = await res.json();
+            latestAnalyticsModelData = data;
             if (data.random_forest) {
                 const rf = data.random_forest;
                 document.getElementById('modelAccuracy').textContent = (rf.accuracy * 100).toFixed(1) + '%';
                 document.getElementById('modelPrecision').textContent = (rf.precision * 100).toFixed(1) + '%';
                 document.getElementById('modelAUC').textContent = (rf.auc_roc * 100).toFixed(1) + '%';
+                const f1Chip = document.getElementById('modelF1Chip');
+                const corpChip = document.getElementById('modelCorpusChip');
+                if (f1Chip && rf.f1_score !== undefined) f1Chip.textContent = `F1 ${(rf.f1_score * 100).toFixed(1)}%`;
+                if (corpChip && rf.train_size !== undefined) corpChip.textContent = `${(rf.train_size || 0) + (rf.test_size || 0)} URLS`;
             }
+            renderAnalyticsFeatureChart(data);
         } catch (err) {
             console.error('Failed to load model metrics:', err);
         }
@@ -131,6 +173,14 @@
             const overview = extData.overview || extData;
             const total = overview.total ?? overview.total_scans ?? 0;
             document.getElementById('periodScans').textContent = total;
+            const avgRiskEl = document.getElementById('periodAvgRisk');
+            const threatRateEl = document.getElementById('periodThreatRate');
+            const tfChipEl = document.getElementById('periodTimeframeChip');
+            const anomChipEl = document.getElementById('periodAnomalyChip');
+            if (avgRiskEl) avgRiskEl.textContent = `${Number(overview.avg_risk || 0).toFixed(1)}%`;
+            if (threatRateEl) threatRateEl.textContent = `${Number(overview.threat_rate || 0).toFixed(1)}%`;
+            if (tfChipEl) tfChipEl.textContent = currentTimeframe === 'all' ? 'ALL TIME' : `LAST ${currentTimeframe.toUpperCase()}`;
+            if (anomChipEl) anomChipEl.textContent = `${overview.anomalies || 0} ANOMALIES`;
 
             renderDonutChart(overview);
             renderActivityChart(dailyData);
@@ -143,11 +193,57 @@
         }
     }
 
-    const commonLayout = {
-        paper_bgcolor: 'rgba(0,0,0,0)',
-        plot_bgcolor: 'rgba(0,0,0,0)',
-        font: { family: 'Rajdhani, sans-serif', color: '#8b95a5' }
-    };
+    function getAnalyticsThemeTokens() {
+        const theme = document.documentElement.getAttribute('data-theme') || 'warm-stone';
+        const isCyber = theme === 'electric-cyber';
+        return {
+            isCyber,
+            textColor: isCyber ? '#F0F6FC' : '#111827',
+            secondaryColor: isCyber ? '#CBD5E1' : '#334155',
+            gridColor: isCyber ? 'rgba(255, 255, 255, 0.08)' : 'rgba(17, 24, 39, 0.07)',
+            pieLineColor: isCyber ? 'rgba(15, 23, 42, 0.8)' : 'rgba(255, 255, 255, 0.9)',
+            safeColor: isCyber ? '#00FF88' : '#047857',
+            warnColor: isCyber ? '#FFCC00' : '#D97706',
+            dangerColor: isCyber ? '#FF3366' : '#DC2626',
+            fontFamily: "'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif"
+        };
+    }
+
+    function refreshDashboardChartsTheme() {
+        loadAllAnalytics();
+        if (latestAnalyticsModelData) renderAnalyticsFeatureChart(latestAnalyticsModelData);
+    }
+
+    function renderAnalyticsFeatureChart(metrics) {
+        const container = document.getElementById('analyticsFeatureChart');
+        if (!container || !metrics || !metrics.feature_importance) return;
+        const tokens = getAnalyticsThemeTokens();
+        const entries = Object.entries(metrics.feature_importance)
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 12)
+            .reverse();
+        const trace = {
+            type: 'bar',
+            orientation: 'h',
+            x: entries.map(e => Number((e[1] * 100).toFixed(2))),
+            y: entries.map(e => e[0]),
+            marker: {
+                color: tokens.isCyber ? 'rgba(0, 245, 255, 0.78)' : 'rgba(4, 120, 87, 0.85)',
+                line: { color: tokens.isCyber ? '#00F5FF' : '#065F46', width: 1 }
+            },
+            text: entries.map(e => `${(e[1] * 100).toFixed(1)}%`),
+            textposition: 'auto'
+        };
+        const layout = {
+            paper_bgcolor: 'rgba(0,0,0,0)',
+            plot_bgcolor: 'rgba(0,0,0,0)',
+            font: { family: tokens.fontFamily, color: tokens.secondaryColor },
+            margin: { t: 16, b: 40, l: 175, r: 28 },
+            xaxis: { title: 'Gini Weight (%)', gridcolor: tokens.gridColor, tickfont: { color: tokens.textColor } },
+            yaxis: { automargin: true, tickfont: { color: tokens.textColor, size: 11 } }
+        };
+        Plotly.newPlot('analyticsFeatureChart', [trace], layout, { responsive: true, displayModeBar: false });
+    }
 
     function renderDonutChart(overview) {
         const total = overview.total ?? overview.total_scans ?? 0;
@@ -163,6 +259,7 @@
         const safe = overview.safe || 0;
         const sus = overview.suspicious || 0;
         const mal = overview.malicious || 0;
+        const tokens = getAnalyticsThemeTokens();
 
         const trace = {
             values: [safe, sus, mal],
@@ -170,18 +267,20 @@
             type: 'pie',
             hole: 0.55,
             marker: {
-                colors: ['#00ff88', '#ffcc00', '#ff3366'],
-                line: { color: '#0a0e17', width: 2 }
+                colors: [tokens.safeColor, tokens.warnColor, tokens.dangerColor],
+                line: { color: tokens.pieLineColor, width: 2 }
             },
             textinfo: 'label+percent',
             hoverinfo: 'label+value+percent'
         };
 
         const layout = {
-            ...commonLayout,
+            paper_bgcolor: 'rgba(0,0,0,0)',
+            plot_bgcolor: 'rgba(0,0,0,0)',
+            font: { family: tokens.fontFamily, color: tokens.secondaryColor },
             margin: { t: 20, b: 20, l: 20, r: 20 },
             showlegend: true,
-            legend: { orientation: 'h', x: 0.1, y: -0.1 }
+            legend: { orientation: 'h', x: 0.1, y: -0.1, font: { color: tokens.textColor } }
         };
 
         Plotly.newPlot('donutChart', [trace], layout, { responsive: true, displayModeBar: false });
@@ -197,32 +296,37 @@
             return;
         }
 
+        const tokens = getAnalyticsThemeTokens();
         const dates = dailyData.map(d => d.date);
         const safeCounts = dailyData.map(d => d.safe);
         const susCounts = dailyData.map(d => d.suspicious);
         const malCounts = dailyData.map(d => d.malicious);
 
         const traces = [
-            { name: 'Safe', x: dates, y: safeCounts, type: 'bar', marker: { color: '#00ff88' } },
-            { name: 'Suspicious', x: dates, y: susCounts, type: 'bar', marker: { color: '#ffcc00' } },
-            { name: 'Malicious', x: dates, y: malCounts, type: 'bar', marker: { color: '#ff3366' } }
+            { name: 'Safe', x: dates, y: safeCounts, type: 'bar', marker: { color: tokens.safeColor } },
+            { name: 'Suspicious', x: dates, y: susCounts, type: 'bar', marker: { color: tokens.warnColor } },
+            { name: 'Malicious', x: dates, y: malCounts, type: 'bar', marker: { color: tokens.dangerColor } }
         ];
 
         const layout = {
-            ...commonLayout,
+            paper_bgcolor: 'rgba(0,0,0,0)',
+            plot_bgcolor: 'rgba(0,0,0,0)',
+            font: { family: tokens.fontFamily, color: tokens.secondaryColor },
             barmode: 'stack',
             margin: { t: 30, b: 40, l: 50, r: 20 },
             xaxis: {
                 type: 'category',
-                gridcolor: 'rgba(0, 245, 255, 0.05)',
-                tickangle: -30
+                gridcolor: tokens.gridColor,
+                tickangle: -30,
+                tickfont: { color: tokens.textColor }
             },
             yaxis: {
                 title: 'Scans',
-                gridcolor: 'rgba(0, 245, 255, 0.05)',
-                dtick: 1
+                gridcolor: tokens.gridColor,
+                dtick: 1,
+                tickfont: { color: tokens.textColor }
             },
-            legend: { orientation: 'h', x: 0.1, y: 1.15 }
+            legend: { orientation: 'h', x: 0.1, y: 1.15, font: { color: tokens.textColor } }
         };
 
         Plotly.newPlot('activityBarChart', traces, layout, { responsive: true, displayModeBar: false });
@@ -242,8 +346,10 @@
             return;
         }
 
-        // Color buckets from green (low) to red (high)
-        const bucketColors = ['#00ff88', '#88ff00', '#ffcc00', '#ff6b35', '#ff3366'];
+        const tokens = getAnalyticsThemeTokens();
+        const bucketColors = tokens.isCyber
+            ? ['#00FF88', '#88FF00', '#FFCC00', '#FF6B35', '#FF3366']
+            : ['#047857', '#10B981', '#F59E0B', '#EA580C', '#DC2626'];
 
         const trace = {
             x: labels,
@@ -251,24 +357,28 @@
             type: 'bar',
             marker: {
                 color: bucketColors,
-                opacity: 0.85,
-                line: { color: 'rgba(0, 245, 255, 0.3)', width: 1 }
+                opacity: 0.88,
+                line: { color: tokens.gridColor, width: 1 }
             },
             text: counts.map(c => c > 0 ? c : ''),
             textposition: 'auto'
         };
 
         const layout = {
-            ...commonLayout,
+            paper_bgcolor: 'rgba(0,0,0,0)',
+            plot_bgcolor: 'rgba(0,0,0,0)',
+            font: { family: tokens.fontFamily, color: tokens.secondaryColor },
             margin: { t: 30, b: 40, l: 50, r: 20 },
             xaxis: {
                 title: 'Risk Score Range',
-                gridcolor: 'rgba(0, 245, 255, 0.05)'
+                gridcolor: tokens.gridColor,
+                tickfont: { color: tokens.textColor }
             },
             yaxis: {
                 title: 'Scan Count',
-                gridcolor: 'rgba(0, 245, 255, 0.05)',
-                dtick: 1
+                gridcolor: tokens.gridColor,
+                dtick: 1,
+                tickfont: { color: tokens.textColor }
             }
         };
 
@@ -285,7 +395,7 @@
             return;
         }
 
-        // Sort descending
+        const tokens = getAnalyticsThemeTokens();
         const items = [...factors].reverse();
         const yLabels = items.map(f => f.name || f.label);
         const xValues = items.map(f => f.count);
@@ -296,33 +406,40 @@
             type: 'bar',
             orientation: 'h',
             marker: {
-                color: '#ff3366',
-                opacity: 0.85,
-                line: { color: 'rgba(255, 51, 102, 0.5)', width: 1 }
+                color: tokens.dangerColor,
+                opacity: 0.88,
+                line: { color: tokens.isCyber ? 'rgba(255, 51, 102, 0.5)' : '#991B1B', width: 1 }
             },
             text: xValues.map(v => `${v} scans`),
             textposition: 'auto'
         };
 
         const layout = {
-            ...commonLayout,
+            paper_bgcolor: 'rgba(0,0,0,0)',
+            plot_bgcolor: 'rgba(0,0,0,0)',
+            font: { family: tokens.fontFamily, color: tokens.secondaryColor },
             margin: { t: 20, b: 40, l: 180, r: 30 },
             xaxis: {
                 title: 'Triggered Scans Count',
-                gridcolor: 'rgba(0, 245, 255, 0.05)',
-                dtick: 1
+                gridcolor: tokens.gridColor,
+                dtick: 1,
+                tickfont: { color: tokens.textColor }
             },
             yaxis: {
                 automargin: true,
-                tickfont: { color: '#e8eaed', size: 12 }
+                tickfont: { color: tokens.textColor, size: 12 }
             }
         };
 
         Plotly.newPlot('threatFactorsChart', [trace], layout, { responsive: true, displayModeBar: false });
     }
 
-    // Initial load
+    // Initial load & live workspace sync
     loadModelMetrics();
     loadAllAnalytics();
+    window.onPortalLiveSync = () => {
+        loadModelMetrics();
+        loadAllAnalytics();
+    };
 </script>
 {% endblock %}

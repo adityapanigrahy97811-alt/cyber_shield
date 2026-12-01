@@ -5,55 +5,30 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     {% block meta %}{% endblock %}
     <title>{% block title %}CyberShield{% endblock %}</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=static_version|default(1)) }}">
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='favicon.png') }}">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='logo.png') }}">
     <script>
         (function() {
-            const savedTheme = localStorage.getItem('cybershield_theme') || 'beige-brown';
+            let savedTheme = localStorage.getItem('cybershield_theme') || 'warm-stone';
+            if (savedTheme !== 'warm-stone' && savedTheme !== 'electric-cyber') {
+                savedTheme = 'warm-stone';
+                localStorage.setItem('cybershield_theme', 'warm-stone');
+            }
             document.documentElement.setAttribute('data-theme', savedTheme);
         })();
     </script>
     {% block extra_head %}{% endblock %}
 </head>
-<body class="scanline">
-    <!-- Navbar -->
-    <nav class="navbar" id="navbar">
-        <a href="{{ url_for('home') if session.get('user_id') else '#' }}" class="nav-brand">
-            <div class="shield-icon">
-                <img src="{{ url_for('static', filename='logo.png') }}" alt="CyberShield Logo" class="brand-logo-img">
-            </div>
-            <h1 class="glitch-text">CYBERSHIELD</h1>
-        </a>
-
-        <div class="nav-container" style="display:flex;align-items:center;gap:10px;">
-            <!-- Theme Switcher: Beige & Brown, Burgundy, Navy, Electric Cyber -->
-            <button id="themeToggleBtn" type="button" class="theme-toggle-pill" onclick="toggleCyberShieldTheme()" title="Switch Palette (Beige & Brown / Burgundy / Navy / Electric Cyber)">
-                <span id="themeToggleIcon">☕</span>
-                <span id="themeToggleText">BEIGE & BROWN</span>
-            </button>
-            {% if session.get('user_id') %}
-            <div class="nav-user">
-                <span class="user-dot"></span>
-                {{ session.get('username') }}
-            </div>
-            <ul class="nav-links" id="navLinks">
-                <li><a href="{{ url_for('home') }}" class="{{ 'active' if request.endpoint == 'home' }}">Home</a></li>
-                <li><a href="{{ url_for('logs') }}" class="{{ 'active' if request.endpoint == 'logs' }}">Logs</a></li>
-                <li><a href="{{ url_for('analytics') }}" class="{{ 'active' if request.endpoint == 'analytics' }}">Analytics</a></li>
-                <li><a href="{{ url_for('email_breach') }}" class="{{ 'active' if request.endpoint == 'email_breach' }}">Email Breach</a></li>
-                <li><a href="{{ url_for('about') }}" class="{{ 'active' if request.endpoint == 'about' }}">About</a></li>
-                <li><a href="{{ url_for('logout') }}" class="logout-btn">Logout</a></li>
-            </ul>
-            <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation">☰</button>
-            {% else %}
-            <ul class="nav-links" id="navLinks">
-                <li><a href="{{ url_for('login') }}" class="{{ 'active' if request.endpoint == 'login' }}">Login</a></li>
-                <li><a href="{{ url_for('signup') }}" class="{{ 'active' if request.endpoint == 'signup' }}">Sign Up</a></li>
-            </ul>
-            {% endif %}
-        </div>
-    </nav>
+<body class="scanline {{ 'is-portal-mode' if session.get('user_id') else 'is-auth-mode' }}">
+    <!-- Luminous Aurora Mesh Canvas Behind Frosted Glass Panels -->
+    <div class="glass-ambient-bg" aria-hidden="true">
+        <span class="ambient-orb orb-1"></span>
+        <span class="ambient-orb orb-2"></span>
+        <span class="ambient-orb orb-3"></span>
+        <span class="ambient-orb orb-4"></span>
+    </div>
+    {% block page_bg %}{% endblock %}
 
     <!-- Flash Messages & Toasts Container -->
     <div class="flash-container" id="flashContainer">
@@ -69,50 +44,265 @@
         {% endwith %}
     </div>
 
+    {% if session.get('user_id') %}
+    <!-- Mobile Sidebar Drawer Backdrop -->
+    <div class="portal-sidebar-backdrop" id="portalSidebarBackdrop" onclick="closeMobileSidebar()"></div>
+
+    <!-- Full-Viewport Frosted Glass Security Portal Shell -->
+    <div class="portal-shell" id="portalShell">
+        <!-- Left Frosted Glass Control Sidebar -->
+        <aside class="portal-sidebar" id="portalSidebar" aria-label="Primary Navigation">
+            <div class="portal-sidebar-header">
+                <a href="{{ url_for('home') }}" class="nav-brand">
+                    <div class="shield-icon">
+                        <img src="{{ url_for('static', filename='logo.png') }}" alt="CyberShield Logo" class="brand-logo-img">
+                    </div>
+                    <div class="portal-brand-text">
+                        <h1 class="glitch-text">CYBERSHIELD</h1>
+                        <span class="portal-version-tag">THREAT ANALYSIS OS</span>
+                    </div>
+                </a>
+                <button type="button" class="sidebar-collapse-btn" id="sidebarCollapseBtn" onclick="toggleSidebarCollapse()" title="Collapse / Expand Sidebar" aria-label="Collapse sidebar">
+                    ⟨
+                </button>
+            </div>
+
+            <div class="portal-engine-pill">
+                <span class="status-pulse-dot" style="background: var(--green);"></span>
+                <span class="portal-engine-label">SHIELD ENGINE ONLINE</span>
+            </div>
+
+            <nav class="portal-nav">
+                <div class="portal-nav-section-label">SECURITY WORKSPACE</div>
+                <ul class="portal-nav-list">
+                    <li>
+                        <a href="{{ url_for('home') }}" class="portal-nav-link {{ 'active' if request.endpoint == 'home' }}" title="Command Portal">
+                            <span class="portal-nav-icon">🛡️</span>
+                            <span class="portal-nav-text">Command Portal</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ url_for('email_breach') }}" class="portal-nav-link {{ 'active' if request.endpoint == 'email_breach' }}" title="Email Breach Intelligence">
+                            <span class="portal-nav-icon">📧</span>
+                            <span class="portal-nav-text">Email Breach</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ url_for('analytics') }}" class="portal-nav-link {{ 'active' if request.endpoint == 'analytics' }}" title="Threat Analytics">
+                            <span class="portal-nav-icon">📊</span>
+                            <span class="portal-nav-text">Deep Analytics</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ url_for('logs') }}" class="portal-nav-link {{ 'active' if request.endpoint == 'logs' }}" title="Forensic Scan Logs">
+                            <span class="portal-nav-icon">📋</span>
+                            <span class="portal-nav-text">Forensic Logs</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ url_for('about') }}" class="portal-nav-link {{ 'active' if request.endpoint == 'about' }}" title="System Architecture">
+                            <span class="portal-nav-icon">ℹ️</span>
+                            <span class="portal-nav-text">Architecture</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <div class="portal-sidebar-footer">
+                <button id="themeToggleBtn" type="button" class="theme-toggle-pill portal-theme-btn" onclick="toggleCyberShieldTheme()" title="Switch Theme (Warm Stone / Electric Cyber)">
+                    <span id="themeToggleIcon">🌲</span>
+                    <span id="themeToggleText" class="portal-nav-text">WARM STONE</span>
+                </button>
+
+                <div class="portal-operator-card">
+                    <div class="portal-operator-avatar">{{ (session.get('username') or 'A')[0]|upper }}</div>
+                    <div class="portal-operator-meta">
+                        <div class="portal-operator-name">{{ session.get('username') }}</div>
+                        <div class="portal-operator-role"><span class="user-dot"></span> SOC Operator</div>
+                    </div>
+                </div>
+
+                <a href="{{ url_for('logout') }}" class="portal-logout-link" title="Logout">
+                    <span class="portal-nav-icon">🚪</span>
+                    <span class="portal-nav-text">Logout</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Right Frosted Glass Main Portal Workspace -->
+        <div class="portal-workspace">
+            <!-- Floating Frosted Glass Command Topbar -->
+            <header class="portal-topbar">
+                <div class="portal-topbar-left">
+                    <button type="button" class="portal-mobile-menu-btn" id="navToggle" onclick="openMobileSidebar()" aria-label="Open menu">☰</button>
+                    <div class="portal-breadcrumb">
+                        <span class="portal-breadcrumb-root">CYBERSHIELD OS</span>
+                        <span class="portal-breadcrumb-sep">//</span>
+                        <span class="portal-breadcrumb-active">
+                            {% if request.endpoint == 'home' %}THREAT ANALYSIS PORTAL
+                            {% elif request.endpoint == 'logs' %}FORENSIC SCAN LOGS
+                            {% elif request.endpoint == 'analytics' %}SECURITY ANALYTICS
+                            {% elif request.endpoint == 'email_breach' %}EMAIL BREACH INTEL
+                            {% elif request.endpoint == 'about' %}SYSTEM ARCHITECTURE
+                            {% else %}SECURITY PANEL{% endif %}
+                        </span>
+                    </div>
+                </div>
+
+                <div class="portal-topbar-right">
+                    <button type="button" class="portal-live-pill active" id="liveSyncToggle" onclick="if (typeof toggleLiveSync === 'function') toggleLiveSync(); else toggleGenericLiveSync();" title="Toggle automatic 15s workspace telemetry refresh">
+                        <span class="status-pulse-dot" style="background: var(--green);"></span>
+                        <span id="liveSyncLabel">LIVE SYNC: ON</span>
+                    </button>
+
+                    <div class="portal-clock-pill" id="portalClock" title="Local Telemetry Clock">
+                        🕒 <span id="portalClockTime">--:--:--</span>
+                    </div>
+
+                    <button type="button" class="theme-toggle-pill portal-topbar-theme" onclick="toggleCyberShieldTheme()" title="Switch Theme (Warm Stone / Electric Cyber)">
+                        <span id="topbarThemeIcon">🌲</span>
+                        <span id="topbarThemeText">WARM STONE</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Portal Content Body -->
+            <div class="portal-scroll-body">
+    {% else %}
+    <!-- Unauthenticated Glass Navbar (Login / Signup) -->
+    <nav class="navbar" id="navbar">
+        <a href="#" class="nav-brand">
+            <div class="shield-icon">
+                <img src="{{ url_for('static', filename='logo.png') }}" alt="CyberShield Logo" class="brand-logo-img">
+            </div>
+            <h1 class="glitch-text">CYBERSHIELD</h1>
+        </a>
+
+        <div class="nav-container" style="display:flex;align-items:center;gap:10px;">
+            <button id="themeToggleBtn" type="button" class="theme-toggle-pill" onclick="toggleCyberShieldTheme()" title="Switch Theme (Warm Stone / Electric Cyber)">
+                <span id="themeToggleIcon">🌲</span>
+                <span id="themeToggleText">WARM STONE</span>
+            </button>
+            <ul class="nav-links" id="navLinks">
+                <li><a href="{{ url_for('login') }}" class="{{ 'active' if request.endpoint == 'login' }}">Login</a></li>
+                <li><a href="{{ url_for('signup') }}" class="{{ 'active' if request.endpoint == 'signup' }}">Sign Up</a></li>
+            </ul>
+        </div>
+    </nav>
+    {% endif %}
+
     {% block content %}{% endblock %}
 
+    {% if session.get('user_id') %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
     <script>
-        // Toggle mobile menu
-        const navToggle = document.getElementById('navToggle');
-        if (navToggle) {
-            navToggle.addEventListener('click', function() {
-                document.getElementById('navLinks').classList.toggle('open');
-            });
+        // Sidebar Collapse (Desktop) & Drawer (Mobile)
+        (function initSidebarState() {
+            const shell = document.getElementById('portalShell');
+            if (shell && localStorage.getItem('cybershield_sidebar_collapsed') === 'true') {
+                shell.classList.add('sidebar-collapsed');
+            }
+        })();
+
+        function toggleSidebarCollapse() {
+            const shell = document.getElementById('portalShell');
+            if (!shell) return;
+            shell.classList.toggle('sidebar-collapsed');
+            localStorage.setItem('cybershield_sidebar_collapsed', shell.classList.contains('sidebar-collapsed'));
+            // Trigger Plotly resize so responsive charts refill workspace width smoothly
+            setTimeout(() => window.dispatchEvent(new Event('resize')), 260);
         }
 
-        // Theme switcher logic
+        function openMobileSidebar() {
+            const sidebar = document.getElementById('portalSidebar');
+            const backdrop = document.getElementById('portalSidebarBackdrop');
+            if (sidebar) sidebar.classList.add('mobile-open');
+            if (backdrop) backdrop.classList.add('active');
+        }
+
+        function closeMobileSidebar() {
+            const sidebar = document.getElementById('portalSidebar');
+            const backdrop = document.getElementById('portalSidebarBackdrop');
+            if (sidebar) sidebar.classList.remove('mobile-open');
+            if (backdrop) backdrop.classList.remove('active');
+        }
+
+        // Portal Telemetry Clock
+        function updatePortalClock() {
+            const el = document.getElementById('portalClockTime');
+            if (!el) return;
+            const now = new Date();
+            el.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        }
+        updatePortalClock();
+        setInterval(updatePortalClock, 1000);
+
+        // Theme switcher logic: Only Warm Stone (Light Glass) and Electric Cyber (Dark Glass)
         const THEMES = [
-            { id: 'beige-brown', name: 'BEIGE & BROWN', icon: '☕', desc: '#19110B & #E8D3BC' },
-            { id: 'burgundy', name: 'BURGUNDY', icon: '🍷', desc: '#59171b & #fed7b8' },
-            { id: 'navy-mirage', name: 'NAVY MIRAGE', icon: '🌌', desc: '#141E30 & #35577D' },
-            { id: 'electric-cyber', name: 'ELECTRIC CYBER', icon: '⚡', desc: '#080B12 & #00F5FF' }
+            { id: 'warm-stone', name: 'WARM STONE', icon: '🌲', desc: 'Light Frosted Glass' },
+            { id: 'electric-cyber', name: 'ELECTRIC CYBER', icon: '⚡', desc: 'Dark Cyber Glass' }
         ];
 
         function toggleCyberShieldTheme() {
-            const currentTheme = document.documentElement.getAttribute('data-theme') || 'beige-brown';
-            const currentIndex = THEMES.findIndex(t => t.id === currentTheme);
-            const nextIndex = (currentIndex + 1) % THEMES.length;
-            const newTheme = THEMES[nextIndex];
+            const currentTheme = document.documentElement.getAttribute('data-theme') || 'warm-stone';
+            const newTheme = currentTheme === 'warm-stone' ? THEMES[1] : THEMES[0];
 
             document.documentElement.setAttribute('data-theme', newTheme.id);
             localStorage.setItem('cybershield_theme', newTheme.id);
-            showToast(`Switched to ${newTheme.name} theme (${newTheme.desc})`, 'info');
+            showToast(`Switched to ${newTheme.name} (${newTheme.desc})`, 'info');
             updateThemeToggleUI();
+
+            // Re-render plotly charts & home cyber canvas if present
+            if (typeof refreshDashboardChartsTheme === 'function') {
+                refreshDashboardChartsTheme();
+            }
+            if (typeof refreshHomeCyberAnimationsTheme === 'function') {
+                refreshHomeCyberAnimationsTheme();
+            }
         }
 
         function updateThemeToggleUI() {
-            const currentTheme = document.documentElement.getAttribute('data-theme') || 'beige-brown';
+            const currentTheme = document.documentElement.getAttribute('data-theme') || 'warm-stone';
             const themeObj = THEMES.find(t => t.id === currentTheme) || THEMES[0];
-            const icon = document.getElementById('themeToggleIcon');
-            const text = document.getElementById('themeToggleText');
-            if (icon && text) {
-                icon.textContent = themeObj.icon;
-                text.textContent = themeObj.name;
-            }
+            [
+                ['themeToggleIcon', 'themeToggleText'],
+                ['topbarThemeIcon', 'topbarThemeText']
+            ].forEach(([iconId, textId]) => {
+                const icon = document.getElementById(iconId);
+                const text = document.getElementById(textId);
+                if (icon) icon.textContent = themeObj.icon;
+                if (text) text.textContent = themeObj.name;
+            });
         }
         document.addEventListener('DOMContentLoaded', updateThemeToggleUI);
 
-        // Global Cyberpunk Toast Notification System
+        // Unified 15s Workspace Auto-Sync for non-home pages implementing window.onPortalLiveSync
+        let genericLiveSyncEnabled = true;
+        function toggleGenericLiveSync() {
+            genericLiveSyncEnabled = !genericLiveSyncEnabled;
+            const btn = document.getElementById('liveSyncToggle');
+            const label = document.getElementById('liveSyncLabel');
+            if (btn) btn.classList.toggle('active', genericLiveSyncEnabled);
+            if (label) label.textContent = genericLiveSyncEnabled ? 'LIVE SYNC: ON' : 'LIVE SYNC: OFF';
+            if (genericLiveSyncEnabled) {
+                if (typeof window.onPortalLiveSync === 'function') window.onPortalLiveSync();
+                showToast('Live workspace 15s telemetry sync enabled', 'info');
+            } else {
+                showToast('Workspace auto-sync paused', 'info');
+            }
+        }
+        setInterval(() => {
+            if (!genericLiveSyncEnabled || document.hidden) return;
+            if (typeof toggleLiveSync !== 'function' && typeof window.onPortalLiveSync === 'function') {
+                window.onPortalLiveSync();
+            }
+        }, 15000);
+
+        // Global Toast Notification System
         window.showToast = function(message, type = 'info') {
             let container = document.getElementById('flashContainer');
             if (!container) {

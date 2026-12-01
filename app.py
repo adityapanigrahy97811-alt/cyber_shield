@@ -49,6 +49,7 @@ app = Flask(__name__)
 app.secret_key = os.environ.get('CYBERSHIELD_SECRET_KEY', 'cybershield_secret_2026_x9k2m1')
 app.config['SESSION_COOKIE_HTTPONLY'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0
 app.config['DATABASE'] = os.path.join(
     os.path.dirname(os.path.abspath(__file__)), 'cybershield.db'
 )
@@ -752,6 +753,13 @@ def analytics_overview():
         (session['user_id'],)
     ).fetchone()['c']
 
+    avg_risk_row = db.execute(
+        'SELECT COALESCE(AVG(risk_score), 0) as avg_risk, MAX(scanned_at) as last_scan_at FROM scan_logs WHERE user_id = ?',
+        (session['user_id'],)
+    ).fetchone()
+    avg_risk = round(float(avg_risk_row['avg_risk'] or 0), 1)
+    threat_rate = round(((suspicious + malicious) / total * 100), 1) if total > 0 else 0.0
+
     # Email breach scan real metrics
     email_scans = db.execute(
         'SELECT COUNT(*) as c FROM email_breach_scans WHERE user_id = ?',
@@ -774,6 +782,9 @@ def analytics_overview():
         'suspicious': suspicious,
         'malicious': malicious,
         'anomalies': anomalies,
+        'avg_risk': avg_risk,
+        'threat_rate': threat_rate,
+        'last_scan_at': avg_risk_row['last_scan_at'],
         'email_scans': email_scans,
         'email_breaches': email_breaches,
         'email_clean': email_clean
@@ -805,6 +816,7 @@ def analytics_extended():
             COALESCE(SUM(CASE WHEN prediction='suspicious' THEN 1 ELSE 0 END), 0) as suspicious,
             COALESCE(SUM(CASE WHEN prediction='malicious' THEN 1 ELSE 0 END), 0) as malicious,
             COALESCE(SUM(CASE WHEN is_anomaly=1 THEN 1 ELSE 0 END), 0) as anomalies,
+            COALESCE(AVG(risk_score), 0) as avg_risk,
             COUNT(*) as total
         FROM scan_logs
         WHERE {where_clause}
@@ -883,6 +895,7 @@ def analytics_extended():
     total_scans = counts['total']
     threat_scans = counts['suspicious'] + counts['malicious']
     threat_rate = round((threat_scans / total_scans * 100), 1) if total_scans > 0 else 0.0
+    avg_risk = round(float(counts['avg_risk'] or 0), 1)
 
     return jsonify({
         'timeframe': timeframe,
@@ -892,6 +905,7 @@ def analytics_extended():
             'suspicious': counts['suspicious'],
             'malicious': counts['malicious'],
             'anomalies': counts['anomalies'],
+            'avg_risk': avg_risk,
             'threat_rate': threat_rate
         },
         'risk_distribution': {
@@ -1220,6 +1234,94 @@ def api_email_breach_stats():
         'clean_emails': clean_count,
         'critical_exposures': critical_count
     })
+
+
+@app.route('/api/architecture/live')
+@login_required
+def api_architecture_live():
+    """Get live runtime telemetry, engine health, and dynamic feature weights for the Architecture view."""
+    import importlib.metadata
+    import platform
+    from datetime import timezone
+    import sklearn
+
+    db = get_db()
+    user_id = session['user_id']
+
+    url_row = db.execute('''
+        SELECT
+            COUNT(*) as total_scans,
+            COALESCE(SUM(CASE WHEN prediction='safe' THEN 1 ELSE 0 END), 0) as safe,
+            COALESCE(SUM(CASE WHEN prediction='suspicious' THEN 1 ELSE 0 END), 0) as suspicious,
+            COALESCE(SUM(CASE WHEN prediction='malicious' THEN 1 ELSE 0 END), 0) as malicious,
+            COALESCE(SUM(CASE WHEN is_anomaly=1 THEN 1 ELSE 0 END), 0) as anomalies,
+            COALESCE(AVG(risk_score), 0) as avg_risk,
+            MAX(scanned_at) as last_scan_at
+        FROM scan_logs WHERE user_id = ?
+    ''', (user_id,)).fetchone()
+
+    email_row = db.execute('''
+        SELECT
+            COUNT(*) as total_email_scans,
+            COALESCE(SUM(CASE WHEN scan_status='breached' THEN 1 ELSE 0 END), 0) as breached
+        FROM email_breach_scans WHERE user_id = ?
+    ''', (user_id,)).fetchone()
+
+    global_scans = db.execute('SELECT COUNT(*) as c FROM scan_logs').fetchone()['c']
+
+    metrics = {}
+    metrics_path = os.path.join(MODEL_DIR, 'metrics.json')
+    if os.path.exists(metrics_path):
+        with open(metrics_path, 'r') as f:
+            metrics = json.load(f)
+
+    hibp_status = get_hibp_configuration_status()
+    try:
+        import shap
+        shap_version = getattr(shap, '__version__', 'installed')
+    except Exception:
+        shap_version = 'fallback'
+
+    try:
+        flask_version = importlib.metadata.version('flask')
+    except Exception:
+        flask_version = '3.x'
+
+    return jsonify({
+        'runtime': {
+            'python_version': platform.python_version(),
+            'flask_version': flask_version,
+            'sklearn_version': sklearn.__version__,
+            'shap_version': shap_version,
+            'model_cache': 'Joblib + SQLite3',
+            'server_utc': datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')
+        },
+        'live_telemetry': {
+            'user_scans': url_row['total_scans'],
+            'safe': url_row['safe'],
+            'suspicious': url_row['suspicious'],
+            'malicious': url_row['malicious'],
+            'anomalies': url_row['anomalies'],
+            'avg_risk': round(float(url_row['avg_risk'] or 0), 1),
+            'last_scan_at': url_row['last_scan_at'],
+            'email_scans': email_row['total_email_scans'],
+            'email_breaches': email_row['breached'],
+            'global_scans': global_scans
+        },
+        'hibp': hibp_status,
+        'model': metrics
+    })
+
+
+@app.context_processor
+def inject_static_version():
+    """Provide file-mtime cache-busting token for static CSS/JS assets."""
+    css_path = os.path.join(app.static_folder or 'static', 'style.css')
+    try:
+        ver = int(os.path.getmtime(css_path))
+    except OSError:
+        ver = 1
+    return {'static_version': ver}
 
 
 # ──────────────────────────────────────────────────────────

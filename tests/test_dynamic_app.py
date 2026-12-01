@@ -188,6 +188,31 @@ class TestDynamicApp(unittest.TestCase):
         self.assertIn('base_value', exp)
         self.assertGreater(len(factors), 0)
 
+    def test_exact_dynamic_overview_and_architecture_endpoints(self):
+        """Verify overview avg_risk/threat_rate, architecture live telemetry, and CSS cache-busting."""
+        ov = self.client.get('/api/analytics/overview')
+        self.assertEqual(ov.status_code, 200)
+        ov_data = ov.get_json()
+        self.assertIn('avg_risk', ov_data)
+        self.assertIn('threat_rate', ov_data)
+        self.assertGreaterEqual(ov_data['avg_risk'], 0)
+
+        ext = self.client.get('/api/analytics/extended?timeframe=all')
+        self.assertEqual(ext.status_code, 200)
+        self.assertIn('avg_risk', ext.get_json()['overview'])
+
+        arch = self.client.get('/api/architecture/live')
+        self.assertEqual(arch.status_code, 200)
+        arch_data = arch.get_json()
+        self.assertIn('runtime', arch_data)
+        self.assertIn('live_telemetry', arch_data)
+        self.assertIn('hibp', arch_data)
+        self.assertIn('model', arch_data)
+        self.assertIn('python_version', arch_data['runtime'])
+
+        home_html = self.client.get('/').get_data(as_text=True)
+        self.assertIn('style.css?v=', home_html)
+
 
 if __name__ == '__main__':
     unittest.main()

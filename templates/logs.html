@@ -10,6 +10,34 @@
         <p>Complete historical URL audit trail with server-side pagination, category filtering, and deep forensic inspection</p>
     </div>
 
+    <!-- Live Forensic Telemetry Summary Strip -->
+    <div class="audit-summary-strip slide-up" style="margin-bottom: 18px;">
+        <div class="audit-mini-kpi">
+            <span class="audit-mini-lbl">Total Logs</span>
+            <span class="audit-mini-val" id="logsTotalCount">0</span>
+        </div>
+        <div class="audit-mini-kpi">
+            <span class="audit-mini-lbl">Safe</span>
+            <span class="audit-mini-val" id="logsSafeCount" style="color: var(--green);">0</span>
+        </div>
+        <div class="audit-mini-kpi">
+            <span class="audit-mini-lbl">Suspicious</span>
+            <span class="audit-mini-val" id="logsSuspiciousCount" style="color: var(--yellow);">0</span>
+        </div>
+        <div class="audit-mini-kpi">
+            <span class="audit-mini-lbl">Malicious</span>
+            <span class="audit-mini-val" id="logsMaliciousCount" style="color: var(--red);">0</span>
+        </div>
+        <div class="audit-mini-kpi">
+            <span class="audit-mini-lbl">Anomalies</span>
+            <span class="audit-mini-val" id="logsAnomalyCount" style="color: var(--magenta);">0</span>
+        </div>
+        <div class="audit-mini-kpi">
+            <span class="audit-mini-lbl">Exact Avg Risk</span>
+            <span class="audit-mini-val" id="logsAvgRisk" style="color: var(--cyan);">0.0%</span>
+        </div>
+    </div>
+
     <!-- Filter & Search Toolbar -->
     <div class="card slide-up" style="margin-bottom: 24px; padding: 20px;">
         <div style="display: flex; flex-direction: column; gap: 16px;">
@@ -108,17 +136,17 @@
     <div class="modal-content modal-large">
         <div class="modal-header-flex">
             <div>
-                <h3 style="margin: 0; font-family: 'Orbitron', sans-serif; font-size: 1.15rem; color: var(--cyan);">
+                <h3 style="margin: 0; font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; font-size: 1.15rem; color: var(--cyan);">
                     🔬 Forensic URL Inspection
                 </h3>
-                <span id="modalTimestamp" style="font-size: 0.8rem; color: var(--text-muted); font-family: 'Share Tech Mono', monospace;"></span>
+                <span id="modalTimestamp" style="font-size: 0.8rem; color: var(--text-muted); font-family: 'JetBrains Mono', monospace;"></span>
             </div>
             <button class="modal-close-btn" onclick="closeDetailModal()">&times;</button>
         </div>
 
         <div style="margin-bottom: 16px;">
             <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px;">Target URL</div>
-            <div id="modalUrl" style="word-break: break-all; font-family: 'Share Tech Mono', monospace; font-size: 0.95rem; color: var(--text-primary); background: rgba(0,0,0,0.3); padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);"></div>
+            <div id="modalUrl" style="word-break: break-all; font-family: 'JetBrains Mono', monospace; font-size: 0.95rem; color: var(--text-primary); background: var(--bg-secondary); padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);"></div>
         </div>
 
         <!-- Metric Badges Row -->
@@ -142,7 +170,7 @@
         </div>
 
         <!-- Explainable AI (XAI) Breakdown -->
-        <div class="card" style="margin-bottom: 16px; background: rgba(15, 21, 37, 0.7);">
+        <div class="card" style="margin-bottom: 16px; background: var(--bg-secondary);">
             <div class="card-header" style="font-size: 0.95rem;">🧠 XAI Feature Attribution Narrative</div>
             <div class="narrative-box" id="modalNarrative" style="margin-bottom: 12px;"></div>
             <div class="table-container">
@@ -161,13 +189,13 @@
         </div>
 
         <!-- Threat Intelligence Profile -->
-        <div class="card" style="margin-bottom: 16px; background: rgba(15, 21, 37, 0.7);">
+        <div class="card" style="margin-bottom: 16px; background: var(--bg-secondary);">
             <div class="card-header" style="font-size: 0.95rem;">🌐 Threat Intelligence & Host Profile</div>
             <div class="threat-intel-grid" id="modalThreatIntelGrid"></div>
         </div>
 
         <!-- 20 Extracted Features Grid -->
-        <div class="card" style="background: rgba(15, 21, 37, 0.7);">
+        <div class="card" style="background: var(--bg-secondary);">
             <div class="card-header" style="font-size: 0.95rem;">📋 All 20 Extracted URL Features</div>
             <div class="features-grid" id="modalFeaturesGrid"></div>
         </div>
@@ -368,7 +396,7 @@
                     return `
                         <tr>
                             <td><strong>${escapeHtml(featName)}</strong></td>
-                            <td style="font-family:'Share Tech Mono', monospace;">${escapeHtml(String(f.value))}</td>
+                            <td style="font-family:'JetBrains Mono', monospace;">${escapeHtml(String(f.value))}</td>
                             <td><span class="impact-badge ${isInc ? 'positive' : 'negative'}">${isInc ? '+' : '-'}${Math.abs(f.shap_value).toFixed(3)}</span></td>
                             <td style="color:var(--text-secondary);">${escapeHtml(f.explanation || '')}</td>
                         </tr>
@@ -437,6 +465,7 @@
             const res = await fetch(`/api/logs/${id}`, { method: 'DELETE' });
             if (res.ok) {
                 showToast('Scan log entry deleted.', 'info');
+                loadLogsOverview();
                 loadLogs();
             } else {
                 showToast('Failed to delete scan log.', 'error');
@@ -459,6 +488,7 @@
             const res = await fetch('/api/logs/clear', { method: 'DELETE' });
             if (res.ok) {
                 showToast('All scan logs have been cleared.', 'success');
+                loadLogsOverview();
                 loadLogs();
                 closeConfirmModal();
             } else {
@@ -485,7 +515,26 @@
         if (e.target.id === 'confirmModal') closeConfirmModal();
     });
 
-    // Initial load
+    async function loadLogsOverview() {
+        try {
+            const res = await fetch('/api/analytics/overview');
+            if (!res.ok) return;
+            const d = await res.json();
+            document.getElementById('logsTotalCount').textContent = d.total_scans ?? 0;
+            document.getElementById('logsSafeCount').textContent = d.safe ?? 0;
+            document.getElementById('logsSuspiciousCount').textContent = d.suspicious ?? 0;
+            document.getElementById('logsMaliciousCount').textContent = d.malicious ?? 0;
+            document.getElementById('logsAnomalyCount').textContent = d.anomalies ?? 0;
+            document.getElementById('logsAvgRisk').textContent = `${Number(d.avg_risk || 0).toFixed(1)}%`;
+        } catch (e) {}
+    }
+
+    // Initial load & live workspace sync
+    loadLogsOverview();
     loadLogs();
+    window.onPortalLiveSync = () => {
+        loadLogsOverview();
+        loadLogs();
+    };
 </script>
 {% endblock %}

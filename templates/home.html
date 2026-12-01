@@ -1,250 +1,824 @@
 {% extends "layout.html" %}
 
-{% block title %}CyberShield | Threat Detection Dashboard{% endblock %}
-{% block meta %}<meta name="description" content="CyberShield - Real-time URL threat detection powered by machine learning and Explainable AI">{% endblock %}
+{% block title %}CyberShield OS | Dynamic Threat Analysis Portal{% endblock %}
+{% block meta %}<meta name="description" content="CyberShield OS - Dynamic frosted glass cyber threat analysis operating portal with real-time radar, ML engines, and Explainable AI">{% endblock %}
 
 {% block extra_head %}
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 {% endblock %}
 
+{% block page_bg %}
+<!-- Home-Only Animated Cyber Constellation & Data Packet Network -->
+<canvas id="homeCyberCanvas" class="home-cyber-canvas" aria-hidden="true"></canvas>
+{% endblock %}
+
 {% block content %}
-<main class="main-content">
-    <!-- Page Header -->
-    <div class="page-header slide-up">
-        <h2><span class="icon">🔍</span> Real-Time Threat Detection & XAI</h2>
-        <p>Analyze URLs using our Random Forest security engine with local SHAP feature attribution and threat intelligence</p>
+<main class="main-content portal-main-content view-all" id="portalMainContent">
+    <!-- Portal Header & Dynamic Mode Strip -->
+    <div class="portal-hero-strip slide-up">
+        <div class="page-header" style="margin-bottom: 0;">
+            <h2><span class="icon">🛡️</span> CyberShield Threat Analysis OS</h2>
+            <p>Dynamic Glass Security Portal — Real-time URL threat radar, ML forensics, SHAP XAI & telemetry</p>
+        </div>
+
+        <div class="portal-controls-bar">
+            <div class="portal-view-tabs" id="portalViewTabs" role="tablist" aria-label="Portal Workspace View">
+                <button type="button" class="portal-tab-btn active" onclick="setPortalView('all', this)" role="tab" aria-selected="true">🎛️ Full OS</button>
+                <button type="button" class="portal-tab-btn" onclick="setPortalView('scanner', this)" role="tab" aria-selected="false">🎯 Scanner & Radar</button>
+                <button type="button" class="portal-tab-btn" onclick="setPortalView('telemetry', this)" role="tab" aria-selected="false">📊 Telemetry</button>
+                <button type="button" class="portal-tab-btn" onclick="setPortalView('activity', this)" role="tab" aria-selected="false">📋 Audit Feed</button>
+            </div>
+
+            <div class="portal-sync-meta">
+                <span class="portal-sync-time" id="lastSyncTimestamp">Initializing...</span>
+                <button type="button" class="btn btn-secondary" onclick="refreshHomeAnalytics()" style="padding: 7px 14px; font-size: 0.78rem;">
+                    <span>🔄</span> Sync OS
+                </button>
+            </div>
+        </div>
     </div>
 
-    <!-- Quick Stats -->
+    <!-- Distinct Workspace Banners (Each navigation tab shows its own interface header!) -->
+    <div class="dedicated-view-banner dedicated-banner-scanner">
+        <div class="dedicated-view-left">
+            <div class="dedicated-view-icon">🎯</div>
+            <div>
+                <div class="dedicated-view-title">Active Target Interception & Radar Lab</div>
+                <div class="dedicated-view-sub">Focused lexical inspection terminal, SHAP decision boundaries & live threat sonar radar</div>
+            </div>
+        </div>
+        <button type="button" class="btn btn-secondary" onclick="setPortalView('all', document.querySelector('#portalViewTabs .portal-tab-btn'))" style="padding: 6px 14px; font-size: 0.78rem;">
+            ← Back to Full OS
+        </button>
+    </div>
+
+    <div class="dedicated-view-banner dedicated-banner-telemetry">
+        <div class="dedicated-view-left">
+            <div class="dedicated-view-icon">📊</div>
+            <div>
+                <div class="dedicated-view-title">ML Intelligence & SOC Telemetry Lab</div>
+                <div class="dedicated-view-sub">Random Forest evaluation metrics, global feature weights & multi-timeframe risk analytics</div>
+            </div>
+        </div>
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <button type="button" class="btn btn-primary" onclick="triggerLiveRetrain()" style="padding: 7px 14px; font-size: 0.78rem;">
+                🧠 Retrain ML Model
+            </button>
+            <button type="button" class="btn btn-secondary" onclick="setPortalView('all', document.querySelector('#portalViewTabs .portal-tab-btn'))" style="padding: 6px 14px; font-size: 0.78rem;">
+                ← Back to Full OS
+            </button>
+        </div>
+    </div>
+
+    <div class="dedicated-view-banner dedicated-banner-activity">
+        <div class="dedicated-view-left">
+            <div class="dedicated-view-icon">📋</div>
+            <div>
+                <div class="dedicated-view-title">Forensic Audit & Incident Triage Console</div>
+                <div class="dedicated-view-sub">Paginated scan logs, real-time filtering, CSV export, inline SHAP forensics & target re-testing</div>
+            </div>
+        </div>
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <a href="{{ url_for('export_logs') }}" class="btn btn-secondary" style="padding: 6px 14px; font-size: 0.78rem;">
+                ⬇ Export CSV
+            </a>
+            <button type="button" class="btn btn-secondary" onclick="setPortalView('all', document.querySelector('#portalViewTabs .portal-tab-btn'))" style="padding: 6px 14px; font-size: 0.78rem;">
+                ← Back to Full OS
+            </button>
+        </div>
+    </div>
+
+    <!-- Home-Only Cyber Threat Analysis OS HUD Window (Radar + Integrity Ring + Kernel Waveform) -->
+    <section class="card cyber-os-hud portal-section slide-up" id="cyberOsHud" data-portal-group="scanner">
+        <div class="os-window-bar">
+            <div class="os-window-left">
+                <div class="os-dots">
+                    <span class="os-dot red"></span>
+                    <span class="os-dot yellow"></span>
+                    <span class="os-dot green"></span>
+                </div>
+                <span class="os-module-path">SYS://CYBERSHIELD_OS // THREAT_ANALYSIS_RADAR_HUD</span>
+            </div>
+            <div class="os-window-actions">
+                <span class="os-status-chip" id="hudStatusChip">KERNEL ACTIVE</span>
+                <button type="button" class="os-win-btn" onclick="toggleOsWindow('cyberOsHud', this)" title="Minimize / Expand Window">_</button>
+            </div>
+        </div>
+
+        <div class="os-panel-body">
+            <div class="cyber-os-hud-grid">
+                <!-- HUD Col 1: Rotating Cyber Threat Radar -->
+                <div class="hud-subglass-panel">
+                    <div class="hud-panel-title">
+                        <span>📡 LIVE THREAT RADAR</span>
+                        <span id="radarActiveCount" style="color: var(--text-muted);">0 NODES</span>
+                    </div>
+                    <div class="cyber-radar-wrap">
+                        <canvas id="cyberRadarCanvas" width="176" height="176"></canvas>
+                        <div class="radar-telemetry-caption" id="radarStatusCaption">Sweeping recent traffic vectors...</div>
+                    </div>
+                </div>
+
+                <!-- HUD Col 2: Dynamic System Posture & Breach Surface -->
+                <div class="hud-subglass-panel">
+                    <div class="hud-panel-title">
+                        <span>🛡️ SECURITY POSTURE INDEX</span>
+                        <span id="osPostureTimestamp" style="color: var(--text-muted);">LIVE</span>
+                    </div>
+
+                    <div class="posture-ring-row">
+                        <div class="posture-svg-wrap">
+                            <svg class="posture-svg" viewBox="0 0 106 106">
+                                <circle class="posture-bg-circle" cx="53" cy="53" r="44"></circle>
+                                <circle class="posture-fill-circle" id="osIntegrityRing" cx="53" cy="53" r="44"></circle>
+                            </svg>
+                            <div class="posture-center">
+                                <div class="posture-pct" id="osIntegrityPct">100%</div>
+                                <div class="posture-sub">INTEGRITY</div>
+                            </div>
+                        </div>
+
+                        <div class="posture-meta-col">
+                            <span class="condition-pill nominal" id="osThreatCondition">CONDITION GREEN // NOMINAL</span>
+                            <div style="font-size: 0.78rem; color: var(--text-secondary); line-height: 1.4;" id="osConditionSummary">
+                                System operating within baseline risk boundaries.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="hud-kv-strip">
+                        <div class="hud-mini-kv">
+                            <div class="hud-mini-k">Email Audits</div>
+                            <div class="hud-mini-v" id="osEmailAudits">0 Scans / 0 Breaches</div>
+                        </div>
+                        <div class="hud-mini-kv">
+                            <div class="hud-mini-k">HIBP API Sensor</div>
+                            <div class="hud-mini-v" id="osHibpSensor">Probing...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- HUD Col 3: Dynamic ML Kernel Telemetry & Live Risk Waveform -->
+                <div class="hud-subglass-panel">
+                    <div class="hud-panel-title">
+                        <span>⚡ ML KERNEL TELEMETRY</span>
+                        <button type="button" class="btn btn-secondary" id="retrainOsBtn" onclick="triggerLiveRetrain()" style="padding: 3px 10px; font-size: 0.66rem;">
+                            🧠 Retrain Model
+                        </button>
+                    </div>
+
+                    <div class="kernel-metrics-row">
+                        <div class="hud-mini-kv">
+                            <div class="hud-mini-k">RF Precision</div>
+                            <div class="hud-mini-v" id="osRfPrecision" style="color: var(--green);">—</div>
+                        </div>
+                        <div class="hud-mini-kv">
+                            <div class="hud-mini-k">AUC-ROC</div>
+                            <div class="hud-mini-v" id="osRfAuc" style="color: var(--cyan);">—</div>
+                        </div>
+                        <div class="hud-mini-kv">
+                            <div class="hud-mini-k">Corpus Samples</div>
+                            <div class="hud-mini-v" id="osDatasetSamples">—</div>
+                        </div>
+                    </div>
+
+                    <div style="font-size: 0.7rem; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; margin-bottom: 6px; display: flex; justify-content: space-between;">
+                        <span>RECENT RISK SIGNAL WAVEFORM</span>
+                        <span id="osTopFeatureBadge" style="color: var(--cyan);">Top Signal: loading...</span>
+                    </div>
+
+                    <div class="kernel-waveform-wrap">
+                        <canvas id="cyberWaveformCanvas"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Live Animated Dynamic Cyber OS Telemetry Ticker -->
+    <div class="cyber-ticker-bar portal-section slide-up" data-portal-group="scanner">
+        <span class="cyber-ticker-tag">
+            <span class="status-pulse-dot" style="background: var(--cyan);"></span> LIVE STREAM
+        </span>
+        <div class="cyber-ticker-viewport">
+            <div class="cyber-ticker-track" id="cyberOsTicker">
+                <span class="ticker-item"><span class="ticker-dot"></span> Initializing CyberShield OS live threat stream...</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3x2 Frosted Glass KPI Matrix -->
     <div class="stats-grid slide-up" id="quickStats">
-        <div class="stat-card cyan">
-            <div class="stat-icon">📊</div>
+        <!-- Row 1: URL Scanner Core -->
+        <div class="stat-card cyan interactive-kpi" onclick="filterPortalActivity('all')" title="Click to view all URL scans">
+            <div class="stat-top-row">
+                <div class="stat-icon">📊</div>
+                <span class="stat-chip" id="totalTrafficChip">ALL TRAFFIC</span>
+            </div>
             <div class="stat-value" id="totalScans">0</div>
             <div class="stat-label">Total Scans</div>
         </div>
-        <div class="stat-card green">
-            <div class="stat-icon">✅</div>
+        <div class="stat-card green interactive-kpi" onclick="filterPortalActivity('safe')" title="Click to filter safe URL evaluations">
+            <div class="stat-top-row">
+                <div class="stat-icon">✅</div>
+                <span class="stat-chip safe" id="safeShareChip">0.0% SHARE</span>
+            </div>
             <div class="stat-value" id="safeCount">0</div>
             <div class="stat-label">Safe URLs</div>
         </div>
-        <div class="stat-card yellow">
-            <div class="stat-icon">⚠️</div>
+        <div class="stat-card yellow interactive-kpi" onclick="filterPortalActivity('suspicious')" title="Click to filter suspicious flags">
+            <div class="stat-top-row">
+                <div class="stat-icon">⚠️</div>
+                <span class="stat-chip warning" id="suspiciousShareChip">0.0% SHARE</span>
+            </div>
             <div class="stat-value" id="suspiciousCount">0</div>
             <div class="stat-label">Suspicious</div>
         </div>
-        <div class="stat-card red">
-            <div class="stat-icon">🚨</div>
+
+        <!-- Row 2: Threat & Anomaly Intelligence -->
+        <div class="stat-card red interactive-kpi" onclick="filterPortalActivity('malicious')" title="Click to isolate malicious detections">
+            <div class="stat-top-row">
+                <div class="stat-icon">🚨</div>
+                <span class="stat-chip danger" id="malShareChip">0 FLAGGED</span>
+            </div>
             <div class="stat-value" id="maliciousCount">0</div>
             <div class="stat-label">Malicious</div>
         </div>
-        <div class="stat-card magenta">
-            <div class="stat-icon">🔮</div>
+        <div class="stat-card magenta interactive-kpi" onclick="setPortalView('telemetry', document.querySelectorAll('.portal-tab-btn')[2])" title="Zero-day structural outliers flagged by Isolation Forest">
+            <div class="stat-top-row">
+                <div class="stat-icon">🔮</div>
+                <span class="stat-chip magenta" id="anomalyShareChip">0.0% RATE</span>
+            </div>
             <div class="stat-value" id="anomalyCount">0</div>
             <div class="stat-label">Anomalies</div>
         </div>
-        <div class="stat-card red" style="cursor: pointer;" onclick="window.location.href='{{ url_for('email_breach') }}'" title="Click to open Email Breach Checker">
-            <div class="stat-icon">📧</div>
-            <div class="stat-value" id="homeEmailBreaches">0</div>
-            <div class="stat-label">Email Breaches</div>
+        <div class="stat-card cyan interactive-kpi" onclick="setPortalView('telemetry', document.querySelectorAll('.portal-tab-btn')[2])" title="Average URL threat risk probability across all scans">
+            <div class="stat-top-row">
+                <div class="stat-icon">📈</div>
+                <span class="stat-chip" id="avgRiskBadge">NOMINAL</span>
+            </div>
+            <div class="stat-value" id="avgRiskScore">0.0%</div>
+            <div class="stat-label">Avg Threat Risk</div>
         </div>
     </div>
 
-    <!-- URL Scanner Section -->
-    <section class="scanner-section">
-        <div class="scanner-card">
-            <div class="scanner-title">🎯 URL Threat Scanner</div>
-            <p class="scanner-subtitle">Scikit-learn Random Forest Classifier + SHAP TreeExplainer Attribution</p>
+    <!-- Primary Dynamic Portal Split Console (Scanner Left + Engine Kernel & Live Stream Right) -->
+    <div class="portal-command-grid portal-section" data-portal-group="scanner">
+        <!-- Left Primary Glass Window: URL Scanner & XAI Workbench -->
+        <section class="scanner-section portal-scanner-col" style="margin-bottom: 0;">
+            <div class="scanner-card" id="scannerCard" style="height: 100%;">
+                <div class="scanner-cyber-sweep" aria-hidden="true"></div>
 
-            <!-- Sample URL Chips -->
-            <div class="sample-chips">
-                <span class="sample-chips-label">Sample Quick-Fills:</span>
-                <button type="button" class="sample-chip" onclick="fillAndScan('https://www.google.com')">🌐 Google Search</button>
-                <button type="button" class="sample-chip" onclick="fillAndScan('https://github.com/torvalds/linux')">💻 GitHub Safe</button>
-                <button type="button" class="sample-chip malicious-chip" onclick="fillAndScan('http://paypal-security-update-account.com/login.php?user=verify')">🎣 Phishing Kit</button>
-                <button type="button" class="sample-chip malicious-chip" onclick="fillAndScan('http://192.168.1.100/admin-download.exe?token=evil')">🛑 IP Dropper</button>
-                <button type="button" class="sample-chip malicious-chip" onclick="fillAndScan('http://secure-banking-verify-alert.net/wp-content/login?auth=true&redirect=payload')">⚠️ Credential Harvester</button>
-            </div>
-
-            <!-- Input Group -->
-            <div class="scanner-input-group">
-                <input type="text" class="scanner-input" id="urlInput"
-                       placeholder="Enter URL to scan (e.g., https://example.com/login)"
-                       autocomplete="off" spellcheck="false">
-                <button class="scan-btn" id="scanBtn" onclick="scanURL()">
-                    ⚡ SCAN
-                </button>
-            </div>
-
-            <!-- Dynamic URL Validation Error Banner (Displayed right under where we scan) -->
-            <div id="scanErrorBox" class="scanner-error-banner" style="display: none;">
-                <div class="error-banner-header">
-                    <div style="display: flex; align-items: center; gap: 10px;">
-                        <span class="error-icon-circle">✕</span>
-                        <strong id="errorBoxTitle">INVALID URL DETECTED</strong>
+                <div class="os-window-bar">
+                    <div class="os-window-left">
+                        <div class="os-dots">
+                            <span class="os-dot red"></span>
+                            <span class="os-dot yellow"></span>
+                            <span class="os-dot green"></span>
+                        </div>
+                        <span class="os-module-path">MOD-01 // URL_THREAT_SCANNER_XAI</span>
                     </div>
-                    <button type="button" class="error-dismiss-btn" onclick="clearUrlInputError()" title="Dismiss error">✕</button>
+                    <div class="os-window-actions">
+                        <span class="os-status-chip" id="scannerDimensionBadge">20 FEATURES</span>
+                        <button type="button" class="os-win-btn" onclick="toggleOsWindow('scannerCard', this)" title="Minimize / Expand">_</button>
+                    </div>
                 </div>
-                <div class="error-banner-body">
-                    <p id="errorBoxMessage" style="margin: 0; font-size: 0.92rem; line-height: 1.5; color: #FFA3B2;"></p>
-                    <div class="error-recommendation-pill" style="margin-top: 12px; display: flex; align-items: flex-start; gap: 10px;">
-                        <span style="font-size: 1rem; line-height: 1.2;">💡</span>
-                        <div id="errorBoxResolution" style="font-size: 0.83rem; color: var(--text-secondary); line-height: 1.4;">
-                            <strong style="color: var(--cyan);">How to resolve:</strong> Enter a valid web address with a domain extension (e.g., <code>https://example.com</code> or <code>google.com</code>) or a valid host IP without whitespace.
+
+                <div class="os-panel-body">
+                    <div class="scanner-panel-head">
+                        <div>
+                            <div class="scanner-title" style="text-align: left; margin-bottom: 4px;">🎯 URL Threat Scanner</div>
+                            <p class="scanner-subtitle" style="text-align: left; margin-bottom: 0; font-size: 0.92rem;">Real-time Random Forest Classification + Isolation Forest + SHAP TreeExplainer</p>
                         </div>
                     </div>
-                </div>
-            </div>
 
-            <!-- Scan Results Container -->
-            <div class="scan-results" id="scanResults" style="display: none;">
-                <!-- Result Header -->
-                <div class="result-header" id="resultHeader" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
-                    <div class="result-badge" id="resultBadge"></div>
-                    <button id="viewAdvisoryBtn" type="button" class="btn btn-secondary" onclick="openThreatResolutionModal()" style="display: none; padding: 8px 18px; font-size: 0.82rem; border-color: rgba(255, 49, 88, 0.5); color: var(--red);">
-                        🛡️ Recommended Resolution Playbook →
-                    </button>
-                </div>
+                    <!-- Sample URL Chips -->
+                    <div class="sample-chips" style="margin-top: 20px;">
+                        <span class="sample-chips-label">Quick Payloads:</span>
+                        <button type="button" class="sample-chip" onclick="fillAndScan('https://www.google.com')">🌐 Google Search</button>
+                        <button type="button" class="sample-chip" onclick="fillAndScan('https://github.com/torvalds/linux')">💻 GitHub Safe</button>
+                        <button type="button" class="sample-chip malicious-chip" onclick="fillAndScan('http://paypal-security-update-account.com/login.php?user=verify')">🎣 Phishing Kit</button>
+                        <button type="button" class="sample-chip malicious-chip" onclick="fillAndScan('http://192.168.1.100/admin-download.exe?token=evil')">🛑 IP Dropper</button>
+                        <button type="button" class="sample-chip malicious-chip" onclick="fillAndScan('http://secure-banking-verify-alert.net/wp-content/login?auth=true&redirect=payload')">⚠️ Credential Harvester</button>
+                    </div>
 
-                <!-- Primary Metrics -->
-                <div class="result-metrics">
-                    <div class="metric-box">
-                        <div class="metric-label">Risk Score</div>
-                        <div class="metric-value" id="riskScore" style="color: var(--cyan)">0</div>
-                        <div class="risk-gauge">
-                            <div class="risk-gauge-fill" id="riskGauge" style="width: 0%"></div>
-                        </div>
-                    </div>
-                    <div class="metric-box">
-                        <div class="metric-label">ML Confidence</div>
-                        <div class="metric-value" id="confidenceScore" style="color: var(--magenta)">0%</div>
-                    </div>
-                    <div class="metric-box">
-                        <div class="metric-label">Malicious Probability</div>
-                        <div class="metric-value" id="malProb" style="color: var(--yellow)">0%</div>
-                    </div>
-                    <div class="metric-box">
-                        <div class="metric-label">Anomaly Status</div>
-                        <div class="metric-value" id="anomalyStatus" style="font-size: 1.2rem">—</div>
-                    </div>
-                </div>
-
-                <!-- Inline Threat Resolution Recommendations Box -->
-                <div id="inlineThreatResolutionBox" class="card" style="display: none; margin-top: 20px; border: 1px solid rgba(255, 49, 88, 0.45); background: rgba(255, 49, 88, 0.05); box-shadow: 0 0 24px rgba(255, 49, 88, 0.15);">
-                    <div class="card-header" style="color: var(--red); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-                        <span style="display: flex; align-items: center; gap: 8px; font-weight: 700;">
-                            <span>🚨</span> Threat Resolution & Containment Recommendations
-                        </span>
-                        <button type="button" class="btn btn-secondary" onclick="copyThreatAdvisoryReport()" style="padding: 4px 12px; font-size: 0.78rem; border-color: rgba(255, 49, 88, 0.4);">
-                            📋 Copy Report
+                    <!-- Input Group -->
+                    <div class="scanner-input-group">
+                        <input type="text" class="scanner-input" id="urlInput"
+                               placeholder="Enter target URL to inspect (e.g., https://example.com/login)"
+                               autocomplete="off" spellcheck="false">
+                        <button class="scan-btn" id="scanBtn" onclick="scanURL()">
+                            ⚡ SCAN
                         </button>
                     </div>
-                    <div style="padding: 16px 20px;">
-                        <div class="resolution-steps-grid">
-                            <div class="resolution-step-card urgent">
-                                <div class="step-badge">STEP 1 • IMMEDIATE ACTION</div>
-                                <div class="step-title">🚫 Do Not Open or Forward This Destination</div>
-                                <div class="step-desc">Target is classified as a high-risk attack vector. Terminate any active sessions immediately.</div>
+
+                    <!-- Dynamic Multi-Stage Scan Pipeline Progress Bar -->
+                    <div class="scan-pipeline-tracker" id="scanPipelineTracker" style="display: none;">
+                        <div class="pipeline-step active" id="pipeStep1">
+                            <span class="pipe-dot"></span> 1. Lexical Extraction
+                        </div>
+                        <div class="pipeline-arrow">→</div>
+                        <div class="pipeline-step" id="pipeStep2">
+                            <span class="pipe-dot"></span> 2. ML & Anomaly Engine
+                        </div>
+                        <div class="pipeline-arrow">→</div>
+                        <div class="pipeline-step" id="pipeStep3">
+                            <span class="pipe-dot"></span> 3. SHAP & DNS Intel
+                        </div>
+                    </div>
+
+                    <!-- Dynamic URL Validation Error Banner -->
+                    <div id="scanErrorBox" class="scanner-error-banner" style="display: none;">
+                        <div class="error-banner-header">
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <span style="font-size: 1.3rem;">🚫</span>
+                                <span style="color: var(--red); font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 0.95rem; letter-spacing: 0.8px;">INVALID URL INPUT</span>
                             </div>
-                            <div class="resolution-step-card">
-                                <div class="step-badge">STEP 2 • NETWORK DEFENSE</div>
-                                <div class="step-title">🛡️ Enforce DNS Sinkhole & Egress Firewall Block</div>
-                                <div class="step-desc">Add target domain (<strong id="inlineThreatDomain" style="color: var(--cyan);"></strong>) to firewall or web gateway blocklist.</div>
+                            <button type="button" onclick="clearUrlInputError()" style="background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:1.1rem;" title="Dismiss">✕</button>
+                        </div>
+                        <div class="error-banner-body">
+                            <div id="errorBoxMessage" style="color: var(--text-primary); font-weight: 600; font-size: 0.98rem; margin-bottom: 8px;"></div>
+                            <div id="errorBoxResolution" class="error-recommendation-pill" style="color: var(--text-secondary); font-size: 0.85rem; line-height: 1.5;"></div>
+                        </div>
+                    </div>
+
+                    <!-- Scan Results Area -->
+                    <div class="scan-results" id="scanResults">
+                        <div class="result-header" id="resultHeader">
+                            <span class="result-badge" id="resultBadge"></span>
+                            <button id="viewAdvisoryBtn" type="button" class="btn btn-secondary" onclick="openThreatResolutionModal()" style="display: none; padding: 8px 18px; font-size: 0.82rem; border-color: rgba(255, 49, 88, 0.5); color: var(--red);">
+                                🛡️ Threat Resolution Playbook
+                            </button>
+                        </div>
+
+                        <div class="result-metrics">
+                            <div class="metric-box">
+                                <div class="metric-label">Risk Score</div>
+                                <div class="metric-value" id="riskScore">0</div>
+                                <div class="risk-gauge">
+                                    <div class="risk-gauge-fill" id="riskGauge" style="width: 0%"></div>
+                                </div>
                             </div>
-                            <div class="resolution-step-card">
-                                <div class="step-badge">STEP 3 • CREDENTIAL RESET</div>
-                                <div class="step-title">🔑 Rotate Passwords & Invalidate Sessions</div>
-                                <div class="step-desc">If users already entered credentials or OTPs, immediately reset passwords and revoke active OAuth tokens.</div>
+                            <div class="metric-box">
+                                <div class="metric-label">Confidence</div>
+                                <div class="metric-value" id="confidenceScore" style="color: var(--cyan)">0%</div>
                             </div>
-                            <div class="resolution-step-card">
-                                <div class="step-badge">STEP 4 • ENDPOINT AUDIT</div>
-                                <div class="step-title">💻 Run Full EDR / Antivirus Scan</div>
-                                <div class="step-desc">Isolate visited endpoint workstations from local network and scan for dropped malicious payloads.</div>
+                            <div class="metric-box">
+                                <div class="metric-label">Malicious Probability</div>
+                                <div class="metric-value" id="malProb" style="color: var(--magenta)">0%</div>
                             </div>
+                            <div class="metric-box">
+                                <div class="metric-label">Anomaly Status</div>
+                                <div class="metric-value" id="anomalyStatus" style="font-size: 1rem;">—</div>
+                            </div>
+                        </div>
+
+                        <!-- Inline Threat Resolution & Containment Panel -->
+                        <div id="inlineThreatResolutionBox" class="card" style="display: none; margin-top: 20px; border: 1px solid rgba(255, 49, 88, 0.45); background: rgba(255, 49, 88, 0.06);">
+                            <div class="card-header" style="color: var(--red); border-bottom-color: rgba(255, 49, 88, 0.25); justify-content: space-between; display: flex; flex-wrap: wrap; gap: 10px;">
+                                <span style="display: flex; align-items: center; gap: 8px;">
+                                    🚨 IMMEDIATE THREAT RESOLUTION & CONTAINMENT PLAYBOOK
+                                </span>
+                                <button type="button" class="btn btn-secondary" onclick="copyThreatAdvisoryReport()" style="padding: 4px 12px; font-size: 0.78rem; border-color: rgba(255, 49, 88, 0.4);">
+                                    📋 Copy Report
+                                </button>
+                            </div>
+                            <div style="padding: 6px 0;">
+                                <div class="resolution-steps-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px;">
+                                    <div class="resolution-step-card urgent">
+                                        <div class="step-badge">STEP 1 • CONTAINMENT</div>
+                                        <div class="step-title">🚫 Block & Do Not Interact</div>
+                                        <div class="step-desc">Close any open tabs and do not submit passwords, OTPs, or download files from this link.</div>
+                                    </div>
+                                    <div class="resolution-step-card">
+                                        <div class="step-badge">STEP 2 • NETWORK POLICY</div>
+                                        <div class="step-title">🛡️ Blacklist Target Host</div>
+                                        <div class="step-desc">Add <strong id="inlineThreatDomain" style="color: var(--cyan); word-break: break-all;">this domain</strong> to firewall & DNS egress filters.</div>
+                                    </div>
+                                    <div class="resolution-step-card">
+                                        <div class="step-badge">STEP 3 • CREDENTIAL RESET</div>
+                                        <div class="step-title">🔑 Rotate Passwords & Invalidate Sessions</div>
+                                        <div class="step-desc">If users entered credentials or OTPs, immediately reset passwords and revoke active OAuth tokens.</div>
+                                    </div>
+                                    <div class="resolution-step-card">
+                                        <div class="step-badge">STEP 4 • ENDPOINT AUDIT</div>
+                                        <div class="step-title">💻 Run Full EDR / Antivirus Scan</div>
+                                        <div class="step-desc">Isolate visited endpoints from the local network and scan for dropped malicious payloads.</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Explainable AI (XAI) Section -->
+                        <div class="card" style="margin-top: 20px;">
+                            <div class="card-header">🧠 Explainable AI – Why Was This URL Flagged?</div>
+                            <div class="narrative-box" id="shapNarrative">
+                                Evaluating URL features against Random Forest decision boundaries...
+                            </div>
+                            <div style="margin-bottom: 20px;">
+                                <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.8px;">
+                                    Local Feature Impact (SHAP Values &plusmn;)
+                                </div>
+                                <div id="shapChart" style="height: 300px; width: 100%;"></div>
+                            </div>
+                            <div style="margin-top: 15px;">
+                                <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.8px;">
+                                    Top Risk Determinants & Explanations
+                                </div>
+                                <div class="table-container">
+                                    <table class="factors-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Feature</th>
+                                                <th>Raw Value</th>
+                                                <th>Model Impact</th>
+                                                <th>Security Explanation</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="factorsTableBody"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Threat Intelligence & Infrastructure Profile -->
+                        <div class="card" style="margin-top: 20px;">
+                            <div class="card-header">🌐 Threat Intelligence & Infrastructure Profile</div>
+                            <div class="threat-intel-grid" id="threatIntelGrid"></div>
+                        </div>
+
+                        <!-- Extracted Raw Features Grid -->
+                        <div class="card" style="margin-top: 20px;">
+                            <div class="card-header">📋 Extracted URL Features</div>
+                            <div class="features-grid" id="featuresGrid"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Dynamic Portal Side Stack: Engine Heartbeat + Live Threat Stream -->
+        <aside class="portal-side-col">
+            <!-- AI Security Engine Heartbeat OS Panel -->
+            <div class="card portal-side-card" id="engineHeartbeatWindow">
+                <div class="os-window-bar">
+                    <div class="os-window-left">
+                        <div class="os-dots">
+                            <span class="os-dot red"></span>
+                            <span class="os-dot yellow"></span>
+                            <span class="os-dot green"></span>
+                        </div>
+                        <span class="os-module-path">MOD-02 // AI_ENGINE_KERNEL</span>
+                    </div>
+                    <div class="os-window-actions">
+                        <span class="portal-status-tag"><span class="status-pulse-dot" style="background: var(--green);"></span> LIVE</span>
+                        <button type="button" class="os-win-btn" onclick="toggleOsWindow('engineHeartbeatWindow', this)" title="Minimize / Expand">_</button>
+                    </div>
+                </div>
+
+                <div class="os-panel-body">
+                    <div class="engine-heartbeat-grid">
+                        <div class="engine-spec-card">
+                            <div class="engine-spec-top">
+                                <span class="engine-spec-kicker">Supervised ML</span>
+                                <span id="homeModelAccuracy" class="engine-spec-badge">— Acc</span>
+                            </div>
+                            <div class="engine-spec-title">Random Forest</div>
+                            <div class="engine-progress-track">
+                                <div class="engine-progress-fill" id="homeModelAccuracyBar" style="width: 0%;"></div>
+                            </div>
+                            <div class="engine-spec-sub" id="hbRfSamples">Loading corpus metrics...</div>
+                        </div>
+
+                        <div class="engine-spec-card">
+                            <div class="engine-spec-top">
+                                <span class="engine-spec-kicker">Anomaly Engine</span>
+                                <span id="hbAnomalyRate" class="engine-spec-badge">0% Rate</span>
+                            </div>
+                            <div class="engine-spec-title">Isolation Forest</div>
+                            <div class="engine-spec-sub" id="hbAnomalyTotal">0 outliers isolated</div>
+                        </div>
+
+                        <div class="engine-spec-card">
+                            <div class="engine-spec-top">
+                                <span class="engine-spec-kicker">Explainable AI</span>
+                                <span id="hbFeatureCount" class="engine-spec-badge">— Dim</span>
+                            </div>
+                            <div class="engine-spec-title">SHAP TreeExplainer</div>
+                            <div class="engine-spec-sub" id="hbTopFeature">Analyzing feature weights...</div>
+                        </div>
+
+                        <div class="engine-spec-card" style="cursor: pointer;" onclick="window.location.href='{{ url_for('email_breach') }}'">
+                            <div class="engine-spec-top">
+                                <span class="engine-spec-kicker">Breach Intel</span>
+                                <span id="hbHibpMode" class="engine-spec-badge">CHECKING</span>
+                            </div>
+                            <div class="engine-spec-title">HIBP v3 Audit</div>
+                            <div class="engine-spec-sub" id="hbEmailCount">Loading email metrics...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Threat Stream Mini-Panel -->
+            <div class="card portal-side-card" id="liveStreamWindow">
+                <div class="os-window-bar">
+                    <div class="os-window-left">
+                        <div class="os-dots">
+                            <span class="os-dot red"></span>
+                            <span class="os-dot yellow"></span>
+                            <span class="os-dot green"></span>
+                        </div>
+                        <span class="os-module-path">MOD-03 // LIVE_PACKET_STREAM</span>
+                    </div>
+                    <div class="os-window-actions">
+                        <button type="button" class="os-win-btn" onclick="loadRecentActivity()" title="Refresh Stream">🔄</button>
+                        <button type="button" class="os-win-btn" onclick="toggleOsWindow('liveStreamWindow', this)" title="Minimize / Expand">_</button>
+                    </div>
+                </div>
+
+                <div class="os-panel-body">
+                    <div class="live-stream-list" id="liveMiniStream">
+                        <div style="text-align: center; color: var(--text-muted); padding: 24px 12px; font-size: 0.85rem;">
+                            Loading real-time stream...
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Real-Time Security Operations Telemetry & Analytics Bento Panel -->
+    <section class="dashboard-analytics-section portal-section slide-up" id="telemetryWindow" data-portal-group="telemetry" style="margin-top: 24px;">
+        <div class="card" style="padding: 28px;">
+            <div class="os-window-bar">
+                <div class="os-window-left">
+                    <div class="os-dots">
+                        <span class="os-dot red"></span>
+                        <span class="os-dot yellow"></span>
+                        <span class="os-dot green"></span>
+                    </div>
+                    <span class="os-module-path">MOD-04 // SOC_TELEMETRY_MATRIX</span>
+                </div>
+                <div class="os-window-actions">
+                    <span class="os-status-chip" id="telemetryPeriodBadge">ALL TIME</span>
+                    <button type="button" class="os-win-btn" onclick="toggleOsWindow('telemetryWindow', this)" title="Minimize / Expand">_</button>
+                </div>
+            </div>
+
+            <div class="os-panel-body">
+                <!-- Telemetry-Only Dedicated ML Model Scorecard -->
+                <div class="telemetry-only-panel">
+                    <div class="telemetry-ml-grid">
+                        <div class="engine-spec-card">
+                            <div class="engine-spec-top">
+                                <span class="engine-spec-kicker">Model Accuracy</span>
+                                <span class="engine-spec-badge" style="color: var(--green);">RANDOM FOREST</span>
+                            </div>
+                            <div class="stat-value" id="telRfAcc" style="font-size: 1.75rem; color: var(--green);">—</div>
+                            <div class="engine-spec-sub" id="telRfCorpus">Training & validation ratio</div>
+                        </div>
+                        <div class="engine-spec-card">
+                            <div class="engine-spec-top">
+                                <span class="engine-spec-kicker">F1 & Recall</span>
+                                <span class="engine-spec-badge">PRECISION</span>
+                            </div>
+                            <div class="stat-value" id="telRfF1" style="font-size: 1.75rem; color: var(--cyan);">—</div>
+                            <div class="engine-spec-sub" id="telRfPrec">Balanced classification score</div>
+                        </div>
+                        <div class="engine-spec-card">
+                            <div class="engine-spec-top">
+                                <span class="engine-spec-kicker">ROC Discrimination</span>
+                                <span class="engine-spec-badge">AUC-ROC</span>
+                            </div>
+                            <div class="stat-value" id="telRfAuc" style="font-size: 1.75rem; color: var(--magenta);">—</div>
+                            <div class="engine-spec-sub">True positive vs false positive area</div>
+                        </div>
+                        <div class="engine-spec-card">
+                            <div class="engine-spec-top">
+                                <span class="engine-spec-kicker">Period Audits</span>
+                                <span class="engine-spec-badge" id="telPeriodTag">ALL TIME</span>
+                            </div>
+                            <div class="stat-value" id="telPeriodScans" style="font-size: 1.75rem; color: var(--text-primary);">0</div>
+                            <div class="engine-spec-sub" id="telPeriodAnom">0 anomalies in timeframe</div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Explainable AI (XAI) Section -->
-                <div class="card" style="margin-top: 20px;">
-                    <div class="card-header">🧠 Explainable AI – Why Was This URL Flagged?</div>
-                    
-                    <!-- Narrative Explanation -->
-                    <div class="narrative-box" id="shapNarrative">
-                        Evaluating URL features against Random Forest decision boundaries...
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 22px; padding-bottom: 14px; border-bottom: 1px solid var(--border-color);">
+                    <div>
+                        <h3 style="font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; font-size: 1.25rem; font-weight: 700; color: var(--text-primary); margin: 0 0 4px; display: flex; align-items: center; gap: 8px;">
+                            <span>📊</span> Real-Time Security Operations Telemetry
+                        </h3>
+                        <p style="margin: 0; font-size: 0.88rem; color: var(--text-secondary);">Live telemetry aggregating URL classifications, attack trends, and threat vectors</p>
                     </div>
 
-                    <!-- Plotly SHAP Feature Contribution Chart -->
-                    <div style="margin-bottom: 20px;">
-                        <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.8px;">
-                            Local Feature Impact (SHAP Values &plusmn;)
+                    <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                        <div class="timeframe-selector" id="homeTimeframeSelector">
+                            <button type="button" class="timeframe-btn" onclick="setHomeTimeframe('7d', this)">Last 7D</button>
+                            <button type="button" class="timeframe-btn" onclick="setHomeTimeframe('30d', this)">Last 30D</button>
+                            <button type="button" class="timeframe-btn active" onclick="setHomeTimeframe('all', this)">All Time</button>
                         </div>
-                        <div id="shapChart" style="height: 320px; width: 100%;"></div>
-                    </div>
 
-                    <!-- Influencing Factors Table -->
-                    <div style="margin-top: 15px;">
-                        <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.8px;">
-                            Top Risk Determinants & Explanations
-                        </div>
-                        <div class="table-container">
-                            <table class="factors-table">
-                                <thead>
-                                    <tr>
-                                        <th>Feature</th>
-                                        <th>Raw Value</th>
-                                        <th>Model Impact</th>
-                                        <th>Security Explanation</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="factorsTableBody"></tbody>
-                            </table>
-                        </div>
+                        <button type="button" class="btn btn-secondary" onclick="refreshHomeAnalytics()" style="padding: 6px 14px; font-size: 0.82rem; display: inline-flex; align-items: center; gap: 6px;">
+                            <span>🔄</span> Refresh
+                        </button>
                     </div>
                 </div>
 
-                <!-- Threat Intelligence & Infrastructure Profile -->
-                <div class="card" style="margin-top: 20px;">
-                    <div class="card-header">🌐 Threat Intelligence & Infrastructure Profile</div>
-                    <div class="threat-intel-grid" id="threatIntelGrid">
-                        <!-- Populated dynamically -->
+                <!-- 4 Dynamic SOC Analytics Visualizations -->
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 20px;">
+                    <div class="chart-card">
+                        <div class="chart-title"><span>🥧</span> Threat Verdict Distribution</div>
+                        <div id="homeDonutChart" style="height: 300px; width: 100%;"></div>
+                    </div>
+
+                    <div class="chart-card">
+                        <div class="chart-title"><span>📊</span> Scan Activity & Threat Trends</div>
+                        <div id="homeActivityChart" style="height: 300px; width: 100%;"></div>
+                    </div>
+
+                    <div class="chart-card">
+                        <div class="chart-title"><span>📶</span> Fleet Risk Exposure (0 - 100)</div>
+                        <div id="homeRiskHistogram" style="height: 300px; width: 100%;"></div>
+                    </div>
+
+                    <div class="chart-card">
+                        <div class="chart-title"><span>🚨</span> Top Threat Vectors & Indicators</div>
+                        <div id="homeThreatFactors" style="height: 300px; width: 100%;"></div>
                     </div>
                 </div>
 
-                <!-- Extracted Raw Features Grid -->
-                <div class="card" style="margin-top: 20px;">
-                    <div class="card-header">📋 Extracted 20 URL Features</div>
-                    <div class="features-grid" id="featuresGrid"></div>
+                <!-- Telemetry-Only Global Random Forest Feature Importance Chart -->
+                <div class="chart-card telemetry-only-panel" style="margin-top: 20px;">
+                    <div class="chart-title"><span>🧠</span> Global Random Forest Feature Importance (20 Lexical & Host Dimensions)</div>
+                    <div id="homeFeatureImportanceChart" style="height: 340px; width: 100%;"></div>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- Recent Activity Feed -->
-    <section class="card slide-up" style="margin-top: 32px;">
-        <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
-            <span>⚡ Recent Scans Activity</span>
-            <a href="{{ url_for('logs') }}" style="color: var(--cyan); font-size: 0.85rem; text-decoration: none;">View All Logs →</a>
+    <!-- Dynamic Recent Activity Feed OS Panel -->
+    <section class="card portal-section slide-up" id="portalActivitySection" data-portal-group="activity" style="margin-top: 24px;">
+        <div class="os-window-bar">
+            <div class="os-window-left">
+                <div class="os-dots">
+                    <span class="os-dot red"></span>
+                    <span class="os-dot yellow"></span>
+                    <span class="os-dot green"></span>
+                </div>
+                <span class="os-module-path">MOD-05 // FORENSIC_AUDIT_LOG</span>
+            </div>
+            <div class="os-window-actions">
+                <span class="os-status-chip" id="auditCountChip">0 RECORDS</span>
+                <button type="button" class="os-win-btn" onclick="toggleOsWindow('portalActivitySection', this)" title="Minimize / Expand">_</button>
+            </div>
         </div>
-        <div class="table-container">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Timestamp</th>
-                        <th>Target URL</th>
-                        <th>Prediction</th>
-                        <th>Risk Score</th>
-                        <th>Anomaly</th>
-                        <th>Action</th>
-                    </tr>
-                </thead>
-                <tbody id="recentActivityBody">
-                    <tr>
-                        <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 24px;">Loading recent scans...</td>
-                    </tr>
-                </tbody>
-            </table>
+
+        <div class="os-panel-body">
+            <!-- Audit-Only Live Breakdown Strip -->
+            <div class="audit-summary-strip activity-only-panel">
+                <div class="audit-mini-stat">
+                    <div>
+                        <div class="audit-mini-label">Total Audits</div>
+                        <div class="audit-mini-val" id="auditStatTotal">0</div>
+                    </div>
+                    <span style="font-size: 1.3rem;">📋</span>
+                </div>
+                <div class="audit-mini-stat">
+                    <div>
+                        <div class="audit-mini-label">Safe Verdicts</div>
+                        <div class="audit-mini-val" id="auditStatSafe" style="color: var(--green);">0</div>
+                    </div>
+                    <span style="font-size: 1.3rem;">✅</span>
+                </div>
+                <div class="audit-mini-stat">
+                    <div>
+                        <div class="audit-mini-label">Suspicious</div>
+                        <div class="audit-mini-val" id="auditStatSus" style="color: var(--yellow);">0</div>
+                    </div>
+                    <span style="font-size: 1.3rem;">⚠️</span>
+                </div>
+                <div class="audit-mini-stat">
+                    <div>
+                        <div class="audit-mini-label">Malicious Blocked</div>
+                        <div class="audit-mini-val" id="auditStatMal" style="color: var(--red);">0</div>
+                    </div>
+                    <span style="font-size: 1.3rem;">🚨</span>
+                </div>
+            </div>
+
+            <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+                <span>⚡ Interactive Scan Feed & Audit Trail</span>
+                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <div class="filter-pills" id="homeActivityPills">
+                        <button type="button" class="filter-pill active" onclick="setHomeActivityCategory('all', this)">All</button>
+                        <button type="button" class="filter-pill safe" onclick="setHomeActivityCategory('safe', this)">Safe</button>
+                        <button type="button" class="filter-pill suspicious" onclick="setHomeActivityCategory('suspicious', this)">Suspicious</button>
+                        <button type="button" class="filter-pill malicious" onclick="setHomeActivityCategory('malicious', this)">Malicious</button>
+                    </div>
+                    <input type="text" class="logs-search" id="homeActivitySearch" placeholder="Filter URLs..." style="width: 190px; padding: 6px 14px; font-size: 0.8rem;" oninput="debouncedHomeActivityFilter()">
+                    <button type="button" class="btn btn-secondary activity-only-panel" id="auditSortBtn" onclick="toggleHomeActivitySort()" style="padding: 6px 12px; font-size: 0.76rem;">
+                        ⇅ Newest
+                    </button>
+                    <a href="{{ url_for('logs') }}" style="color: var(--cyan); font-size: 0.85rem; text-decoration: none; font-weight: 700;">Full Logs →</a>
+                </div>
+            </div>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Target URL</th>
+                            <th>Prediction</th>
+                            <th>Risk Score</th>
+                            <th>Anomaly</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recentActivityBody">
+                        <tr>
+                            <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 24px;">Loading recent scans...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Audit-Only Server Pagination Bar -->
+            <div class="audit-pagination-row activity-only-panel" id="auditPaginationRow">
+                <div class="page-info" id="auditPageInfo">Page 1 of 1 (0 records)</div>
+                <div style="display: flex; gap: 8px;">
+                    <button type="button" class="page-btn" id="auditPrevBtn" onclick="changeHomeActivityPage(-1)" disabled>← Prev</button>
+                    <button type="button" class="page-btn" id="auditNextBtn" onclick="changeHomeActivityPage(1)" disabled>Next →</button>
+                </div>
+            </div>
         </div>
     </section>
+
+    <!-- Glass Forensic Inspection Modal -->
+    <div class="modal-overlay" id="homeForensicModal" role="dialog" aria-modal="true" aria-labelledby="forensicModalTitle">
+        <div class="modal-content modal-large threat-advisory-modal" style="max-width: 880px;">
+            <div class="modal-header-flex">
+                <div>
+                    <h3 id="forensicModalTitle" style="color: var(--cyan); font-family: 'Plus Jakarta Sans', sans-serif; margin: 0;">🔬 Forensic Scan Inspection</h3>
+                    <span id="forensicModalTime" style="font-size: 0.8rem; color: var(--text-muted); font-family: 'JetBrains Mono', monospace;"></span>
+                </div>
+                <button type="button" class="modal-close-btn" onclick="closeHomeForensicModal()" aria-label="Close modal">&times;</button>
+            </div>
+
+            <div style="margin-bottom: 16px;">
+                <div style="font-size: 0.72rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin-bottom: 4px;">Target URL</div>
+                <div id="forensicModalUrl" style="word-break: break-all; font-family: 'JetBrains Mono', monospace; font-size: 0.92rem; color: var(--text-primary); background: var(--bg-secondary); padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);"></div>
+            </div>
+
+            <div class="result-metrics" style="margin-bottom: 16px;">
+                <div class="metric-box" style="padding: 14px;">
+                    <div class="metric-label">Verdict</div>
+                    <div id="forensicModalVerdict" style="margin-top: 4px;">—</div>
+                </div>
+                <div class="metric-box" style="padding: 14px;">
+                    <div class="metric-label">Risk Score</div>
+                    <div id="forensicModalRisk" class="metric-value" style="font-size: 1.5rem;">0</div>
+                </div>
+                <div class="metric-box" style="padding: 14px;">
+                    <div class="metric-label">Confidence</div>
+                    <div id="forensicModalConfidence" class="metric-value" style="font-size: 1.5rem; color: var(--cyan);">—</div>
+                </div>
+                <div class="metric-box" style="padding: 14px;">
+                    <div class="metric-label">Anomaly</div>
+                    <div id="forensicModalAnomaly" style="font-size: 1rem; margin-top: 6px;">—</div>
+                </div>
+            </div>
+
+            <div class="card" style="margin-bottom: 16px; background: var(--bg-secondary);">
+                <div class="card-header" style="font-size: 0.95rem;">🧠 XAI Feature Attribution</div>
+                <div class="narrative-box" id="forensicModalNarrative" style="margin-bottom: 12px;"></div>
+                <div class="table-container">
+                    <table class="factors-table">
+                        <thead>
+                            <tr>
+                                <th>Feature</th>
+                                <th>Value</th>
+                                <th>Impact</th>
+                                <th>Explanation</th>
+                            </tr>
+                        </thead>
+                        <tbody id="forensicModalFactors"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card" style="background: var(--bg-secondary);">
+                <div class="card-header" style="font-size: 0.95rem;">📋 Extracted 20 URL Features</div>
+                <div class="features-grid" id="forensicModalFeatures"></div>
+            </div>
+
+            <div class="modal-actions" style="margin-top: 20px; display: flex; justify-content: flex-end; gap: 10px;">
+                <button type="button" class="btn btn-primary" id="forensicRescanBtn" onclick="">🔁 Re-Scan Target</button>
+                <button type="button" class="btn btn-secondary" onclick="closeHomeForensicModal()">Close</button>
+            </div>
+        </div>
+    </div>
 
     <!-- Threat Resolution Advisory Modal -->
     <div class="modal-overlay" id="threatResolutionModal" role="dialog" aria-modal="true" aria-labelledby="threatModalTitle">
@@ -264,7 +838,6 @@
                 <button class="modal-close-btn" onclick="closeThreatResolutionModal()" aria-label="Close modal">✕</button>
             </div>
 
-            <!-- Threat Overview -->
             <div class="threat-overview-strip">
                 <div class="threat-overview-item">
                     <span class="threat-overview-label">Target URL:</span>
@@ -284,14 +857,12 @@
                 </div>
             </div>
 
-            <!-- Remediation Recommendations -->
             <div class="resolution-playbook-section">
                 <h4 style="color: var(--cyan); font-size: 0.95rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
                     <span>🛡️</span> Recommended Remediation & Containment Steps
                 </h4>
 
                 <div class="resolution-steps-grid">
-                    <!-- Step 1 -->
                     <div class="resolution-step-card urgent">
                         <div class="step-badge">STEP 1 • IMMEDIATE CONTAINMENT</div>
                         <div class="step-title">🚫 Do Not Open, Click, or Forward This URL</div>
@@ -300,7 +871,6 @@
                         </div>
                     </div>
 
-                    <!-- Step 2 -->
                     <div class="resolution-step-card">
                         <div class="step-badge">STEP 2 • NETWORK DEFENSE</div>
                         <div class="step-title">🛡️ Enforce DNS Sinkhole & Firewall Egress Block</div>
@@ -309,7 +879,6 @@
                         </div>
                     </div>
 
-                    <!-- Step 3 -->
                     <div class="resolution-step-card">
                         <div class="step-badge">STEP 3 • CREDENTIAL HYGIENE</div>
                         <div class="step-title">🔑 Rotate Compromised Passwords & Revoke Active Sessions</div>
@@ -318,7 +887,6 @@
                         </div>
                     </div>
 
-                    <!-- Step 4 -->
                     <div class="resolution-step-card">
                         <div class="step-badge">STEP 4 • ENDPOINT AUDIT</div>
                         <div class="step-title">💻 Run Full Antivirus / EDR System Scan</div>
@@ -327,7 +895,6 @@
                         </div>
                     </div>
 
-                    <!-- Step 5 -->
                     <div class="resolution-step-card">
                         <div class="step-badge">STEP 5 • THREAT INTELLIGENCE</div>
                         <div class="step-title">📢 Submit IoC to Security Response Feeds</div>
@@ -338,7 +905,6 @@
                 </div>
             </div>
 
-            <!-- Modal Actions -->
             <div class="modal-actions" style="margin-top: 24px; display: flex; justify-content: flex-end; gap: 12px;">
                 <button type="button" class="btn btn-secondary" onclick="copyThreatAdvisoryReport()" style="padding: 10px 18px; font-size: 0.85rem;">
                     📋 Copy Advisory & Report
@@ -355,88 +921,1042 @@
 {% block scripts %}
 <script>
     let isScanning = false;
+    let currentPortalMode = 'all';
+    let homeActivityCategory = 'all';
+    let homeActivityPage = 1;
+    let homeActivityTotalPages = 1;
+    let homeActivitySort = 'desc';
+    let homeActivityTimer = null;
+    let liveSyncEnabled = true;
+    let liveSyncTimer = null;
+
+    // Live data state for radar, waveform, and ticker
+    let latestOverviewStats = null;
+    let latestModelMetrics = null;
+    let latestStreamScans = [];
+    let latestExtendedData = null;
 
     function escapeHtml(str) {
-        if (!str) return '';
+        if (str === null || str === undefined) return '';
         const div = document.createElement('div');
-        div.textContent = str;
+        div.textContent = String(str);
         return div.innerHTML;
     }
 
+    function updateSyncTimestamp() {
+        const el = document.getElementById('lastSyncTimestamp');
+        if (el) {
+            const now = new Date();
+            el.textContent = `Synced ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+        }
+    }
+
+    function toggleOsWindow(containerId, btn) {
+        const root = document.getElementById(containerId);
+        if (!root) return;
+        const container = root.classList.contains('card') || root.classList.contains('scanner-card')
+            ? root
+            : (root.querySelector('.card, .scanner-card') || root);
+        container.classList.toggle('os-panel-collapsed');
+        const collapsed = container.classList.contains('os-panel-collapsed');
+        if (btn) btn.textContent = collapsed ? '+' : '_';
+        if (!collapsed && containerId === 'telemetryWindow') {
+            setTimeout(() => { renderHomeCharts(); window.dispatchEvent(new Event('resize')); }, 80);
+        }
+    }
+
+    // Dynamic Portal Mode Switcher — Each navigation tab renders a distinct OS workspace interface!
+    function setPortalView(mode, el) {
+        currentPortalMode = mode;
+        const mainEl = document.getElementById('portalMainContent');
+        if (mainEl) {
+            mainEl.classList.remove('view-all', 'view-scanner', 'view-telemetry', 'view-activity');
+            mainEl.classList.add('view-' + mode);
+        }
+
+        document.querySelectorAll('#portalViewTabs .portal-tab-btn').forEach(btn => {
+            btn.classList.remove('active');
+            btn.setAttribute('aria-selected', 'false');
+        });
+        if (el) {
+            el.classList.add('active');
+            el.setAttribute('aria-selected', 'true');
+        }
+
+        document.querySelectorAll('.portal-section').forEach(sec => {
+            const group = sec.getAttribute('data-portal-group');
+            sec.style.display = (mode === 'all' || group === mode) ? '' : 'none';
+        });
+
+        if (mode === 'all' || mode === 'telemetry') {
+            setTimeout(() => {
+                renderHomeCharts();
+                if (latestModelMetrics) renderHomeFeatureImportanceChart(latestModelMetrics);
+                if (typeof Plotly !== 'undefined' && Plotly.Plots && Plotly.Plots.resize) {
+                    ['homeDonutChart', 'homeActivityChart', 'homeRiskHistogram', 'homeThreatFactors', 'homeFeatureImportanceChart'].forEach(cid => {
+                        const el = document.getElementById(cid);
+                        if (el && el.offsetParent !== null) {
+                            try { Plotly.Plots.resize(el); } catch (e) {}
+                        }
+                    });
+                }
+                window.dispatchEvent(new Event('resize'));
+            }, 90);
+        }
+        if (mode === 'activity') {
+            homeActivityPage = 1;
+            loadHomeActivityTable();
+        }
+        if (mode === 'scanner' || mode === 'all') {
+            setTimeout(() => drawCyberWaveform(latestStreamScans), 90);
+        }
+    }
+
+    function filterPortalActivity(category) {
+        setPortalView('all', document.querySelector('#portalViewTabs .portal-tab-btn'));
+        const pills = document.querySelectorAll('#homeActivityPills .filter-pill');
+        let targetBtn = pills[0];
+        pills.forEach(p => {
+            if ((category === 'all' && p.textContent.trim() === 'All') || p.classList.contains(category)) {
+                targetBtn = p;
+            }
+        });
+        setHomeActivityCategory(category, targetBtn);
+        const sec = document.getElementById('portalActivitySection');
+        if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function toggleLiveSync() {
+        liveSyncEnabled = !liveSyncEnabled;
+        const btn = document.getElementById('liveSyncToggle');
+        const label = document.getElementById('liveSyncLabel');
+        if (btn && label) {
+            btn.classList.toggle('active', liveSyncEnabled);
+            label.textContent = liveSyncEnabled ? 'LIVE SYNC: ON' : 'LIVE SYNC: OFF';
+        }
+        if (liveSyncEnabled) {
+            startLiveSyncLoop();
+            showToast('Real-time 15s OS telemetry sync enabled', 'info');
+        } else {
+            if (liveSyncTimer) clearInterval(liveSyncTimer);
+            liveSyncTimer = null;
+            showToast('OS auto-sync paused', 'info');
+        }
+    }
+
+    function startLiveSyncLoop() {
+        if (liveSyncTimer) clearInterval(liveSyncTimer);
+        liveSyncTimer = setInterval(() => {
+            if (!liveSyncEnabled || isScanning || document.hidden) return;
+            loadStats();
+            loadRecentActivity();
+            loadHomeAnalytics();
+            loadHomeModelMetrics();
+            loadHibpStatus();
+            updateSyncTimestamp();
+        }, 15000);
+    }
+
+    // ── Home-Only Cyber Background Constellation Canvas (#homeCyberCanvas) ──
+    const homeCyberCanvasState = {
+        nodes: [],
+        packets: [],
+        mouse: { x: -9999, y: -9999 },
+        palette: null,
+        rafId: null
+    };
+
+    function getHomeCyberPalette() {
+        const theme = document.documentElement.getAttribute('data-theme') || 'warm-stone';
+        const isCyber = theme === 'electric-cyber';
+        return isCyber ? {
+            isCyber: true,
+            nodeColor: 'rgba(0, 245, 255, 0.85)',
+            altNodeColor: 'rgba(168, 85, 247, 0.78)',
+            lineColor: '0, 245, 255',
+            packetColor: '#00F5FF',
+            alertPacket: '#FF3158',
+            radarSweep: 'rgba(0, 245, 255, 0.42)',
+            radarRing: 'rgba(0, 245, 255, 0.28)',
+            safeBlip: '#00FF88',
+            warnBlip: '#FFCC00',
+            dangerBlip: '#FF3158',
+            anomalyBlip: '#A855F7',
+            waveStroke: '#00F5FF',
+            waveFill: 'rgba(0, 245, 255, 0.18)'
+        } : {
+            isCyber: false,
+            nodeColor: 'rgba(4, 120, 87, 0.62)',
+            altNodeColor: 'rgba(217, 119, 6, 0.52)',
+            lineColor: '4, 120, 87',
+            packetColor: '#047857',
+            alertPacket: '#DC2626',
+            radarSweep: 'rgba(4, 120, 87, 0.36)',
+            radarRing: 'rgba(4, 120, 87, 0.22)',
+            safeBlip: '#047857',
+            warnBlip: '#D97706',
+            dangerBlip: '#DC2626',
+            anomalyBlip: '#7C3AED',
+            waveStroke: '#047857',
+            waveFill: 'rgba(4, 120, 87, 0.16)'
+        };
+    }
+
+    function initHomeCyberCanvas() {
+        const canvas = document.getElementById('homeCyberCanvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const motionScale = prefersReduced ? 0.45 : 1;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            const targetCount = Math.min(64, Math.max(30, Math.floor((canvas.width * canvas.height) / 24000)));
+            homeCyberCanvasState.nodes = [];
+            for (let i = 0; i < targetCount; i++) {
+                homeCyberCanvasState.nodes.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    vx: (Math.random() - 0.5) * 0.52 * motionScale,
+                    vy: (Math.random() - 0.5) * 0.52 * motionScale,
+                    r: Math.random() * 2.2 + 1.5,
+                    alt: i % 4 === 0
+                });
+            }
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        window.addEventListener('mousemove', (e) => {
+            homeCyberCanvasState.mouse.x = e.clientX;
+            homeCyberCanvasState.mouse.y = e.clientY;
+        });
+        window.addEventListener('mouseleave', () => {
+            homeCyberCanvasState.mouse.x = -9999;
+            homeCyberCanvasState.mouse.y = -9999;
+        });
+
+        resizeCanvas();
+        homeCyberCanvasState.palette = getHomeCyberPalette();
+
+        function drawFrame() {
+            const p = homeCyberCanvasState.palette || getHomeCyberPalette();
+            const w = canvas.width;
+            const h = canvas.height;
+            ctx.clearRect(0, 0, w, h);
+
+            const nodes = homeCyberCanvasState.nodes;
+            const speedBoost = (isScanning ? 2.4 : 1) * motionScale;
+            const linkDist = 185;
+
+            for (let i = 0; i < nodes.length; i++) {
+                const n = nodes[i];
+                n.x += n.vx * speedBoost;
+                n.y += n.vy * speedBoost;
+                if (n.x < 0 || n.x > w) n.vx *= -1;
+                if (n.y < 0 || n.y > h) n.vy *= -1;
+
+                // Soft cursor interaction
+                const dx = n.x - homeCyberCanvasState.mouse.x;
+                const dy = n.y - homeCyberCanvasState.mouse.y;
+                const dist = Math.hypot(dx, dy);
+                if (dist < 145 && dist > 1) {
+                    n.x += (dx / dist) * 0.45 * motionScale;
+                    n.y += (dy / dist) * 0.45 * motionScale;
+                }
+
+                ctx.beginPath();
+                ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+                ctx.fillStyle = n.alt ? p.altNodeColor : p.nodeColor;
+                ctx.fill();
+            }
+
+            // Edges & animated data packets
+            for (let i = 0; i < nodes.length; i++) {
+                for (let j = i + 1; j < nodes.length; j++) {
+                    const a = nodes[i];
+                    const b = nodes[j];
+                    const d = Math.hypot(a.x - b.x, a.y - b.y);
+                    if (d < linkDist) {
+                        const alpha = (1 - d / linkDist) * (p.isCyber ? 0.34 : 0.24);
+                        ctx.beginPath();
+                        ctx.moveTo(a.x, a.y);
+                        ctx.lineTo(b.x, b.y);
+                        ctx.strokeStyle = `rgba(${p.lineColor}, ${alpha.toFixed(3)})`;
+                        ctx.lineWidth = 1;
+                        ctx.stroke();
+
+                        // Spawn traveling telemetry packet cleanly
+                        if (homeCyberCanvasState.packets.length < 22 && Math.random() < 0.004 * speedBoost) {
+                            const hasThreats = latestOverviewStats && (latestOverviewStats.malicious > 0 || latestOverviewStats.suspicious > 0);
+                            homeCyberCanvasState.packets.push({
+                                ax: a.x, ay: a.y, bx: b.x, by: b.y,
+                                t: 0,
+                                dt: 0.018 + Math.random() * 0.024,
+                                isAlert: hasThreats && Math.random() < 0.28
+                            });
+                        }
+                    }
+                }
+            }
+
+            // Animate moving data packets
+            for (let k = homeCyberCanvasState.packets.length - 1; k >= 0; k--) {
+                const pkt = homeCyberCanvasState.packets[k];
+                pkt.t += pkt.dt * speedBoost;
+                if (pkt.t >= 1) {
+                    homeCyberCanvasState.packets.splice(k, 1);
+                    continue;
+                }
+                const px = pkt.ax + (pkt.bx - pkt.ax) * pkt.t;
+                const py = pkt.ay + (pkt.by - pkt.ay) * pkt.t;
+                ctx.beginPath();
+                ctx.arc(px, py, pkt.isAlert ? 3.0 : 2.5, 0, Math.PI * 2);
+                ctx.fillStyle = pkt.isAlert ? p.alertPacket : p.packetColor;
+                ctx.fill();
+            }
+
+            homeCyberCanvasState.rafId = requestAnimationFrame(drawFrame);
+        }
+
+        drawFrame();
+    }
+
+    // ── Home-Only Cyber Threat Radar Canvas (#cyberRadarCanvas) ──
+    const radarState = {
+        angle: 0,
+        pingRadius: 0,
+        pingActive: false,
+        blips: []
+    };
+
+    function syncRadarBlips(scans) {
+        if (!Array.isArray(scans)) return;
+        radarState.blips = scans.slice(0, 12).map((s, idx) => {
+            // Plot deterministic angle from url hash + radius inversely mapped to confidence / risk
+            const str = String(s.url || idx);
+            let hash = 0;
+            for (let i = 0; i < str.length; i++) hash = ((hash << 5) - hash) + str.charCodeAt(i);
+            const theta = ((Math.abs(hash) % 360) * Math.PI) / 180;
+            const riskRatio = Math.min(1, Math.max(0.18, (s.risk_score || 10) / 100));
+            const rFactor = s.prediction === 'malicious' ? 0.35 : (s.prediction === 'suspicious' ? 0.58 : (0.45 + riskRatio * 0.42));
+            return {
+                theta,
+                rFactor,
+                prediction: s.prediction || 'safe',
+                isAnomaly: Boolean(s.is_anomaly),
+                risk: s.risk_score || 0
+            };
+        });
+        const countEl = document.getElementById('radarActiveCount');
+        const capEl = document.getElementById('radarStatusCaption');
+        if (countEl) countEl.textContent = `${radarState.blips.length} TARGETS`;
+        if (capEl) {
+            const mal = radarState.blips.filter(b => b.prediction === 'malicious').length;
+            const anom = radarState.blips.filter(b => b.isAnomaly).length;
+            capEl.textContent = mal > 0
+                ? `${mal} active threat blip${mal > 1 ? 's' : ''} locked`
+                : (anom > 0 ? `${anom} structural anomal${anom > 1 ? 'ies' : 'y'} tracked` : `${radarState.blips.length} verified vectors mapped`);
+        }
+    }
+
+    function triggerRadarScanPing() {
+        radarState.pingRadius = 4;
+        radarState.pingActive = true;
+    }
+
+    function startCyberRadarAnimation() {
+        const canvas = document.getElementById('cyberRadarCanvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const radarScale = prefersReduced ? 0.5 : 1;
+        const cx = canvas.width / 2;
+        const cy = canvas.height / 2;
+        const maxR = Math.min(cx, cy) - 8;
+
+        function renderRadar() {
+            const p = homeCyberCanvasState.palette || getHomeCyberPalette();
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Range rings
+            [0.33, 0.66, 1.0].forEach(ratio => {
+                ctx.beginPath();
+                ctx.arc(cx, cy, maxR * ratio, 0, Math.PI * 2);
+                ctx.strokeStyle = p.radarRing;
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            });
+
+            // Crosshairs
+            ctx.beginPath();
+            ctx.moveTo(cx - maxR, cy);
+            ctx.lineTo(cx + maxR, cy);
+            ctx.moveTo(cx, cy - maxR);
+            ctx.lineTo(cx, cy + maxR);
+            ctx.strokeStyle = p.radarRing;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            // Sweeping radar cone gradient
+            const steps = 16;
+            for (let s = 0; s < steps; s++) {
+                const a0 = radarState.angle - (s * 0.045);
+                const a1 = a0 - 0.05;
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.arc(cx, cy, maxR, a1, a0);
+                ctx.closePath();
+                const fade = (1 - s / steps) * (p.isCyber ? 0.28 : 0.20);
+                ctx.fillStyle = `rgba(${p.lineColor}, ${fade.toFixed(3)})`;
+                ctx.fill();
+            }
+
+            // Lead sweep ray
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(cx + Math.cos(radarState.angle) * maxR, cy + Math.sin(radarState.angle) * maxR);
+            ctx.strokeStyle = p.radarSweep;
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+
+            radarState.angle = (radarState.angle + (isScanning ? 0.065 : 0.025) * radarScale) % (Math.PI * 2);
+
+            // Ping pulse ring when scanning
+            if (radarState.pingActive) {
+                ctx.beginPath();
+                ctx.arc(cx, cy, radarState.pingRadius, 0, Math.PI * 2);
+                ctx.strokeStyle = p.packetColor;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                radarState.pingRadius += 2.6;
+                if (radarState.pingRadius > maxR) radarState.pingActive = false;
+            }
+
+            // Dynamic target blips from real DB scans
+            const timeSec = Date.now() * 0.004;
+            radarState.blips.forEach((b, i) => {
+                const bx = cx + Math.cos(b.theta) * (maxR * b.rFactor);
+                const by = cy + Math.sin(b.theta) * (maxR * b.rFactor);
+                const pulse = 3 + Math.sin(timeSec + i) * 1.1;
+
+                let color = p.safeBlip;
+                if (b.prediction === 'malicious') color = p.dangerBlip;
+                else if (b.prediction === 'suspicious') color = p.warnBlip;
+                else if (b.isAnomaly) color = p.anomalyBlip;
+
+                ctx.beginPath();
+                ctx.arc(bx, by, pulse, 0, Math.PI * 2);
+                ctx.fillStyle = color;
+                ctx.fill();
+
+                if (b.prediction === 'malicious' || b.isAnomaly) {
+                    ctx.beginPath();
+                    ctx.arc(bx, by, pulse + 3.5, 0, Math.PI * 2);
+                    ctx.strokeStyle = color;
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                }
+            });
+
+            requestAnimationFrame(renderRadar);
+        }
+        renderRadar();
+    }
+
+    // ── Real-Time Risk Signal Waveform Canvas (#cyberWaveformCanvas) ──
+    let waveformPhase = 0;
+    let waveformRafRunning = false;
+    function drawCyberWaveform(scans, phaseOverride = null) {
+        const canvas = document.getElementById('cyberWaveformCanvas');
+        if (!canvas || !canvas.parentElement) return;
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const targetW = Math.max(240, Math.floor(rect.width || 300));
+        if (canvas.width !== targetW) canvas.width = targetW;
+        if (canvas.height !== 76) canvas.height = 76;
+
+        const ctx = canvas.getContext('2d');
+        const p = homeCyberCanvasState.palette || getHomeCyberPalette();
+        const w = canvas.width;
+        const h = canvas.height;
+        const phase = phaseOverride !== null ? phaseOverride : waveformPhase;
+        ctx.clearRect(0, 0, w, h);
+
+        // Baseline grid line
+        ctx.beginPath();
+        ctx.moveTo(0, h - 18);
+        ctx.lineTo(w, h - 18);
+        ctx.strokeStyle = p.radarRing;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        const points = (Array.isArray(scans) && scans.length > 0)
+            ? [...scans].reverse().map(s => Math.max(4, Math.min(100, s.risk_score || 0)))
+            : [12, 8, 16, 10, 6, 14];
+
+        const padded = points.length === 1 ? [points[0], points[0]] : points;
+        const stepX = w / (padded.length - 1);
+
+        const ptsXY = padded.map((val, idx) => {
+            const x = idx * stepX;
+            const liveJitter = Math.sin(phase * 1.4 + idx * 0.9) * 1.6;
+            const y = h - 12 - (((val + liveJitter) / 100) * (h - 24));
+            return { x, y };
+        });
+
+        ctx.beginPath();
+        ptsXY.forEach((pt, idx) => {
+            if (idx === 0) ctx.moveTo(pt.x, pt.y);
+            else {
+                const prev = ptsXY[idx - 1];
+                const midX = (prev.x + pt.x) / 2;
+                ctx.bezierCurveTo(midX, prev.y, midX, pt.y, pt.x, pt.y);
+            }
+        });
+
+        ctx.strokeStyle = p.waveStroke;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.lineTo(w, h);
+        ctx.lineTo(0, h);
+        ctx.closePath();
+        ctx.fillStyle = p.waveFill;
+        ctx.fill();
+
+        // Live scanning beacon traveling along telemetry curve
+        const sweepU = (phase * 0.14) % 1;
+        const segFloat = sweepU * (ptsXY.length - 1);
+        const sIdx = Math.min(ptsXY.length - 2, Math.floor(segFloat));
+        const localT = segFloat - sIdx;
+        const bx = ptsXY[sIdx].x + (ptsXY[sIdx + 1].x - ptsXY[sIdx].x) * localT;
+        const by = ptsXY[sIdx].y + (ptsXY[sIdx + 1].y - ptsXY[sIdx].y) * localT;
+
+        ctx.beginPath();
+        ctx.arc(bx, by, 3.2, 0, Math.PI * 2);
+        ctx.fillStyle = p.packetColor;
+        ctx.fill();
+    }
+
+    function startCyberWaveformAnimation() {
+        if (waveformRafRunning) return;
+        waveformRafRunning = true;
+        function tickWaveform() {
+            waveformPhase += isScanning ? 0.09 : 0.035;
+            drawCyberWaveform(latestStreamScans, waveformPhase);
+            requestAnimationFrame(tickWaveform);
+        }
+        requestAnimationFrame(tickWaveform);
+    }
+
+    function refreshHomeCyberAnimationsTheme() {
+        homeCyberCanvasState.palette = getHomeCyberPalette();
+        drawCyberWaveform(latestStreamScans);
+    }
+
+    // ── Dynamic Ticker Builder ──
+    function updateCyberOsTicker() {
+        const track = document.getElementById('cyberOsTicker');
+        if (!track) return;
+
+        const items = [];
+        if (latestOverviewStats) {
+            const ov = latestOverviewStats;
+            items.push(`<span class="ticker-item"><span class="ticker-dot safe"></span> TOTAL AUDITED: <strong>${ov.total_scans || 0}</strong> URLs (${ov.safe || 0} Safe / ${ov.suspicious || 0} Suspicious / ${ov.malicious || 0} Malicious)</span>`);
+            items.push(`<span class="ticker-item"><span class="ticker-dot"></span> AVG RISK: <strong>${Number(ov.avg_risk || 0).toFixed(1)}%</strong> | ZERO-DAY ANOMALIES: <strong>${ov.anomalies || 0}</strong></span>`);
+        }
+        if (latestModelMetrics && latestModelMetrics.random_forest) {
+            const rf = latestModelMetrics.random_forest;
+            items.push(`<span class="ticker-item"><span class="ticker-dot safe"></span> RF ENGINE: Accuracy ${(rf.accuracy * 100).toFixed(1)}% • AUC ${(rf.auc_roc * 100).toFixed(1)}%</span>`);
+        }
+        if (latestStreamScans && latestStreamScans.length > 0) {
+            latestStreamScans.slice(0, 5).forEach(s => {
+                const cls = s.prediction === 'malicious' ? 'malicious' : (s.prediction === 'suspicious' ? 'suspicious' : 'safe');
+                items.push(`<span class="ticker-item"><span class="ticker-dot ${cls}"></span> [${escapeHtml((s.prediction || 'safe').toUpperCase())}] ${escapeHtml(s.url)} (Risk ${s.risk_score}/100)</span>`);
+            });
+        }
+        if (latestExtendedData && Array.isArray(latestExtendedData.top_characteristics) && latestExtendedData.top_characteristics.length > 0) {
+            const top = latestExtendedData.top_characteristics[0];
+            items.push(`<span class="ticker-item"><span class="ticker-dot malicious"></span> TOP VECTOR: ${escapeHtml(top.name)} (${top.count} triggers)</span>`);
+        }
+
+        if (items.length === 0) {
+            items.push('<span class="ticker-item"><span class="ticker-dot"></span> CYBERSHIELD OS READY — RUN TARGET SCAN FOR LIVE TELEMETRY</span>');
+        }
+
+        const chunk = items.join('');
+        track.innerHTML = chunk + chunk; // Seamless continuous loop
+    }
+
+    // ── Dynamic Overview & Security Integrity HUD ──
     async function loadStats() {
         try {
             const res = await fetch('/api/analytics/overview');
             if (!res.ok) return;
             const data = await res.json();
+            latestOverviewStats = data;
+
+            const avgRiskVal = Number(data.avg_risk || 0);
             animateCounter('totalScans', data.total_scans || 0);
             animateCounter('safeCount', data.safe || 0);
             animateCounter('suspiciousCount', data.suspicious || 0);
             animateCounter('maliciousCount', data.malicious || 0);
             animateCounter('anomalyCount', data.anomalies || 0);
-            animateCounter('homeEmailBreaches', data.email_breaches || 0);
+            animateCounter('avgRiskScore', avgRiskVal, '%', 1);
+
+            // Update Audit Feed View Summary Strip
+            const auditTot = document.getElementById('auditStatTotal');
+            const auditSafe = document.getElementById('auditStatSafe');
+            const auditSus = document.getElementById('auditStatSus');
+            const auditMal = document.getElementById('auditStatMal');
+            if (auditTot) auditTot.textContent = data.total_scans || 0;
+            if (auditSafe) auditSafe.textContent = data.safe || 0;
+            if (auditSus) auditSus.textContent = data.suspicious || 0;
+            if (auditMal) auditMal.textContent = data.malicious || 0;
+
+            // Update KPI dynamic sub-chips
+            const total = data.total_scans || 0;
+            const eScans = data.email_scans || 0;
+            const eBreach = data.email_breaches || 0;
+            const totChip = document.getElementById('totalTrafficChip');
+            const safeShareEl = document.getElementById('safeShareChip');
+            const susShareEl = document.getElementById('suspiciousShareChip');
+            const malShareEl = document.getElementById('malShareChip');
+            const anomShareEl = document.getElementById('anomalyShareChip');
+            const avgRiskBadgeEl = document.getElementById('avgRiskBadge');
+            const safePct = total > 0 ? (((data.safe || 0) / total) * 100).toFixed(1) : '0.0';
+            const susPct = total > 0 ? (((data.suspicious || 0) / total) * 100).toFixed(1) : '0.0';
+            const anomPct = total > 0 ? (((data.anomalies || 0) / total) * 100).toFixed(1) : '0.0';
+            if (totChip) totChip.textContent = total > 0 ? `${total} URLs • ${eScans} MAIL` : 'NO TRAFFIC';
+            if (safeShareEl) safeShareEl.textContent = `${safePct}% SHARE`;
+            if (susShareEl) susShareEl.textContent = (data.suspicious || 0) > 0 ? `${susPct}% SHARE` : '0% FLAG';
+            if (malShareEl) malShareEl.textContent = (data.malicious || 0) > 0 ? `${data.malicious} BLOCKED` : '0 BLOCKED';
+            if (anomShareEl) anomShareEl.textContent = `${anomPct}% RATE`;
+            if (avgRiskBadgeEl) {
+                avgRiskBadgeEl.textContent = avgRiskVal >= 60 ? 'CRITICAL' : (avgRiskVal >= 20 ? 'ELEVATED' : 'LOW RISK');
+                avgRiskBadgeEl.style.color = avgRiskVal >= 60 ? 'var(--red)' : (avgRiskVal >= 20 ? 'var(--yellow)' : 'var(--green)');
+            }
+
+            // Update Isolation Forest dynamic heartbeat card
+            const hbAnomRate = document.getElementById('hbAnomalyRate');
+            const hbAnomTotal = document.getElementById('hbAnomalyTotal');
+            if (hbAnomRate) hbAnomRate.textContent = `${anomPct}% Rate`;
+            if (hbAnomTotal) hbAnomTotal.textContent = `${data.anomalies || 0} outlier${(data.anomalies || 0) === 1 ? '' : 's'} isolated`;
+
+            // Update Email count telemetry in HUD + Heartbeat
+            const osEmailEl = document.getElementById('osEmailAudits');
+            const hbEmailEl = document.getElementById('hbEmailCount');
+            if (osEmailEl) osEmailEl.textContent = `${eScans} Scans / ${eBreach} Exposed`;
+            if (hbEmailEl) hbEmailEl.textContent = `${eScans} audited (${eBreach} breaches)`;
+
+            // Update Security Integrity Ring & Condition Badge dynamically
+            const integrityRaw = Math.max(0, Math.min(100, 100 - avgRiskVal));
+            const integrity = Number(integrityRaw.toFixed(1));
+            const ringEl = document.getElementById('osIntegrityRing');
+            const pctEl = document.getElementById('osIntegrityPct');
+            const condEl = document.getElementById('osThreatCondition');
+            const sumEl = document.getElementById('osConditionSummary');
+            if (pctEl) pctEl.textContent = integrity.toFixed(1) + '%';
+            if (ringEl) {
+                const circumference = 276.46;
+                ringEl.style.strokeDashoffset = circumference * (1 - integrity / 100);
+                if (integrity < 60 || (data.malicious || 0) >= 5) ringEl.style.stroke = 'var(--red)';
+                else if (integrity < 85 || (data.malicious || 0) > 0) ringEl.style.stroke = 'var(--yellow)';
+                else ringEl.style.stroke = 'var(--green)';
+            }
+            if (condEl && sumEl) {
+                condEl.classList.remove('nominal', 'elevated', 'critical');
+                if (integrity < 60 || (data.malicious || 0) >= 5) {
+                    condEl.classList.add('critical');
+                    condEl.textContent = 'CONDITION RED // THREATS ACTIVE';
+                    sumEl.textContent = `${data.malicious} malicious targets detected across recent operations.`;
+                } else if (integrity < 85 || (data.malicious || 0) > 0 || (data.suspicious || 0) > 0) {
+                    condEl.classList.add('elevated');
+                    condEl.textContent = 'CONDITION AMBER // GUARDED';
+                    sumEl.textContent = `${data.malicious || 0} blocked & ${data.suspicious || 0} watchlist items logged.`;
+                } else {
+                    condEl.classList.add('nominal');
+                    condEl.textContent = 'CONDITION GREEN // NOMINAL';
+                    sumEl.textContent = 'All monitored URL patterns within safe boundaries.';
+                }
+            }
+
+            updateSyncTimestamp();
+            updateCyberOsTicker();
         } catch (err) {
             console.error('Error loading stats:', err);
         }
     }
 
+    async function loadHibpStatus() {
+        try {
+            const res = await fetch('/api/email-breach/status');
+            if (!res.ok) return;
+            const st = await res.json();
+            const isReady = Boolean(st.configured || st.api_key_present || st.status === 'configured');
+            const osSensor = document.getElementById('osHibpSensor');
+            const hbMode = document.getElementById('hbHibpMode');
+            if (osSensor) {
+                osSensor.textContent = isReady ? 'LIVE v3 ARMED' : 'KEY REQUIRED';
+                osSensor.style.color = isReady ? 'var(--green)' : 'var(--yellow)';
+            }
+            if (hbMode) {
+                hbMode.textContent = isReady ? 'ARMED v3' : 'KEY REQ';
+                hbMode.style.color = isReady ? 'var(--green)' : 'var(--yellow)';
+            }
+        } catch (err) {}
+    }
+
+    async function loadHomeModelMetrics() {
+        try {
+            const res = await fetch('/api/analytics/model');
+            if (!res.ok) return;
+            const data = await res.json();
+            latestModelMetrics = data;
+
+            if (data.random_forest) {
+                const rf = data.random_forest;
+                const accPct = (rf.accuracy * 100).toFixed(1);
+                const precPct = (rf.precision * 100).toFixed(1);
+                const f1Pct = ((rf.f1_score ?? rf.precision ?? rf.accuracy) * 100).toFixed(1);
+                const aucPct = (rf.auc_roc * 100).toFixed(1);
+                const totalCorpus = (rf.train_size || 0) + (rf.test_size || 0);
+
+                const el = document.getElementById('homeModelAccuracy');
+                const bar = document.getElementById('homeModelAccuracyBar');
+                const samp = document.getElementById('hbRfSamples');
+                if (el) el.textContent = accPct + '% Acc';
+                if (bar) bar.style.width = Math.min(100, Math.max(0, parseFloat(accPct))) + '%';
+                if (samp) samp.textContent = totalCorpus > 0 ? `${totalCorpus} URLs • Prec ${precPct}%` : `Precision ${precPct}%`;
+
+                const osPrec = document.getElementById('osRfPrecision');
+                const osAuc = document.getElementById('osRfAuc');
+                const osSamp = document.getElementById('osDatasetSamples');
+                if (osPrec) osPrec.textContent = precPct + '%';
+                if (osAuc) osAuc.textContent = aucPct + '%';
+                if (osSamp) osSamp.textContent = totalCorpus > 0 ? `${totalCorpus} URLs` : 'Active';
+
+                // Telemetry View Dedicated ML Scorecard
+                const telAcc = document.getElementById('telRfAcc');
+                const telCorp = document.getElementById('telRfCorpus');
+                const telF1 = document.getElementById('telRfF1');
+                const telPrec = document.getElementById('telRfPrec');
+                const telAuc = document.getElementById('telRfAuc');
+                if (telAcc) telAcc.textContent = accPct + '%';
+                if (telCorp) telCorp.textContent = totalCorpus > 0 ? `${rf.train_size} train / ${rf.test_size} test URLs` : 'Active ML ensemble';
+                if (telF1) telF1.textContent = f1Pct + '%';
+                if (telPrec) telPrec.textContent = `Precision: ${precPct}%`;
+                if (telAuc) telAuc.textContent = aucPct + '%';
+            }
+
+            if (Array.isArray(data.feature_names)) {
+                const dimBadge = document.getElementById('scannerDimensionBadge');
+                const hbFeat = document.getElementById('hbFeatureCount');
+                if (dimBadge) dimBadge.textContent = `${data.feature_names.length} FEATURES`;
+                if (hbFeat) hbFeat.textContent = `${data.feature_names.length} Dim`;
+            }
+
+            if (data.feature_importance && typeof data.feature_importance === 'object') {
+                const sorted = Object.entries(data.feature_importance).sort((a, b) => b[1] - a[1]);
+                if (sorted.length > 0) {
+                    const topName = sorted[0][0].replace(/_/g, ' ');
+                    const topWeight = (sorted[0][1] * 100).toFixed(1);
+                    const hbTop = document.getElementById('hbTopFeature');
+                    const osTop = document.getElementById('osTopFeatureBadge');
+                    if (hbTop) hbTop.textContent = `Top Driver: ${topName}`;
+                    if (osTop) osTop.textContent = `Top Weight: ${topName} (${topWeight}%)`;
+                }
+                if (currentPortalMode === 'telemetry') {
+                    renderHomeFeatureImportanceChart(data);
+                }
+            }
+
+            updateCyberOsTicker();
+        } catch (err) {
+            console.warn('Telemetry: Model metrics API unavailable:', err);
+        }
+    }
+
+    async function triggerLiveRetrain() {
+        const btn = document.getElementById('retrainOsBtn');
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = '⏳ Training...';
+        }
+        try {
+            const res = await fetch('/api/train', { method: 'POST' });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                showToast(data.error || 'Model retrain failed', 'error');
+                return;
+            }
+            showToast('Random Forest & Isolation Forest retrained dynamically!', 'success');
+            triggerRadarScanPing();
+            await loadHomeModelMetrics();
+        } catch (err) {
+            showToast('Network error during ML retrain', 'error');
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = '🧠 Retrain Model';
+            }
+        }
+    }
+
+    function setHomeActivityCategory(cat, el) {
+        homeActivityCategory = cat;
+        homeActivityPage = 1;
+        document.querySelectorAll('#homeActivityPills .filter-pill').forEach(b => b.classList.remove('active'));
+        if (el) el.classList.add('active');
+        loadHomeActivityTable();
+    }
+
+    function debouncedHomeActivityFilter() {
+        homeActivityPage = 1;
+        if (homeActivityTimer) clearTimeout(homeActivityTimer);
+        homeActivityTimer = setTimeout(loadHomeActivityTable, 260);
+    }
+
+    function toggleHomeActivitySort() {
+        homeActivitySort = homeActivitySort === 'desc' ? 'asc' : 'desc';
+        homeActivityPage = 1;
+        const btn = document.getElementById('auditSortBtn');
+        if (btn) btn.textContent = homeActivitySort === 'desc' ? '⇅ Newest' : '⇅ Oldest';
+        loadHomeActivityTable();
+    }
+
+    function changeHomeActivityPage(delta) {
+        const next = homeActivityPage + delta;
+        if (next < 1 || next > homeActivityTotalPages) return;
+        homeActivityPage = next;
+        loadHomeActivityTable();
+    }
+
+    async function deleteHomeAuditLog(logId) {
+        try {
+            const res = await fetch(`/api/logs/${logId}`, { method: 'DELETE' });
+            if (!res.ok) {
+                showToast('Failed to delete scan record', 'error');
+                return;
+            }
+            showToast('Scan record removed from audit trail', 'info');
+            loadStats();
+            loadRecentActivity();
+            loadHomeAnalytics();
+        } catch (err) {
+            showToast('Network error deleting scan log', 'error');
+        }
+    }
+
     async function loadRecentActivity() {
-        const tbody = document.getElementById('recentActivityBody');
+        await Promise.all([loadLiveMiniStream(), loadHomeActivityTable()]);
+    }
+
+    async function loadLiveMiniStream() {
+        const container = document.getElementById('liveMiniStream');
+        if (!container) return;
         try {
             const res = await fetch('/api/dashboard/activity');
-            if (!res.ok) throw new Error('Failed to fetch activity');
+            if (!res.ok) throw new Error('Stream unavailable');
             const data = await res.json();
             const scans = Array.isArray(data) ? data : (data.recent_scans || []);
-            
+            latestStreamScans = scans;
+
+            syncRadarBlips(scans);
+            drawCyberWaveform(scans);
+            updateCyberOsTicker();
+
             if (scans.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color: var(--text-muted); padding: 24px;">No scan history found yet. Run your first URL scan above!</td></tr>`;
+                container.innerHTML = `<div style="text-align:center; color: var(--text-muted); padding: 24px 10px; font-size: 0.85rem;">No scans yet. Launch your first URL check to stream live alerts!</div>`;
+                return;
+            }
+
+            container.innerHTML = scans.map(item => `
+                <div class="live-stream-item fade-in">
+                    <div class="live-stream-main">
+                        <div class="live-stream-top">
+                            <span class="prediction-pill ${escapeHtml(item.prediction)}" style="padding: 2px 10px; font-size: 0.7rem;">${escapeHtml(item.prediction)}</span>
+                            <span class="live-stream-score">${item.risk_score}/100</span>
+                            ${item.is_anomaly ? '<span class="anomaly-badge" style="font-size: 0.68rem; padding: 2px 7px;">⚡ ANOMALY</span>' : ''}
+                        </div>
+                        <div class="live-stream-url" title="${escapeHtml(item.url)}">${escapeHtml(item.url)}</div>
+                        <div class="live-stream-time">${escapeHtml(item.scanned_at)}</div>
+                    </div>
+                    <div class="live-stream-actions">
+                        <button type="button" class="btn btn-secondary" style="padding: 5px 9px; font-size: 0.75rem;" onclick="inspectScanDetail(${item.id})" title="Inspect XAI & 20 Features">🔍</button>
+                        <button type="button" class="btn btn-secondary" style="padding: 5px 9px; font-size: 0.75rem;" onclick="retestURL('${escapeHtml(item.url)}')" title="Re-scan URL">🔁</button>
+                    </div>
+                </div>
+            `).join('');
+        } catch (err) {
+            container.innerHTML = `<div style="text-align:center; color: var(--red); padding: 18px; font-size: 0.85rem;">Unable to load live stream</div>`;
+        }
+    }
+
+    async function loadHomeActivityTable() {
+        const tbody = document.getElementById('recentActivityBody');
+        const chip = document.getElementById('auditCountChip');
+        const pageInfo = document.getElementById('auditPageInfo');
+        const prevBtn = document.getElementById('auditPrevBtn');
+        const nextBtn = document.getElementById('auditNextBtn');
+        if (!tbody) return;
+
+        const searchVal = (document.getElementById('homeActivitySearch')?.value || '').trim();
+        const limit = currentPortalMode === 'activity' ? 12 : 8;
+        try {
+            const url = `/api/logs?page=${homeActivityPage}&limit=${limit}&category=${encodeURIComponent(homeActivityCategory)}&q=${encodeURIComponent(searchVal)}&sort=${homeActivitySort}`;
+            const res = await fetch(url);
+            if (!res.ok) throw new Error('Failed to fetch activity');
+            const data = await res.json();
+            const scans = data.logs || [];
+            homeActivityTotalPages = Math.max(1, data.pages || 1);
+
+            if (chip) chip.textContent = `${data.total ?? scans.length} RECORDS`;
+            if (pageInfo) pageInfo.textContent = `Page ${data.page || homeActivityPage} of ${homeActivityTotalPages} (${data.total ?? scans.length} records)`;
+            if (prevBtn) prevBtn.disabled = homeActivityPage <= 1;
+            if (nextBtn) nextBtn.disabled = homeActivityPage >= homeActivityTotalPages;
+
+            if (homeActivityCategory === 'all' && !searchVal && homeActivityPage === 1 && scans.length > 0) {
+                syncRadarBlips(scans);
+                drawCyberWaveform(scans);
+            }
+
+            if (scans.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color: var(--text-muted); padding: 24px;">No matching scan records found.</td></tr>`;
                 return;
             }
 
             tbody.innerHTML = scans.map(item => `
                 <tr class="fade-in">
                     <td style="white-space: nowrap;">${escapeHtml(item.scanned_at)}</td>
-                    <td style="word-break: break-all; max-width: 320px;">${escapeHtml(item.url)}</td>
+                    <td style="word-break: break-all; max-width: 340px;">${escapeHtml(item.url)}</td>
                     <td><span class="prediction-pill ${escapeHtml(item.prediction)}">${escapeHtml(item.prediction)}</span></td>
                     <td><strong>${item.risk_score}</strong>/100</td>
                     <td>${item.is_anomaly ? '<span class="anomaly-badge">⚡ ANOMALY</span>' : '<span style="color:var(--text-muted)">Normal</span>'}</td>
-                    <td>
-                        <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.75rem;" onclick="retestURL('${escapeHtml(item.url)}')">
-                            🔁 Scan
-                        </button>
+                    <td style="white-space: nowrap;">
+                        <button type="button" class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.74rem; margin-right: 4px;" onclick="inspectScanDetail(${item.id})">🔍 Inspect</button>
+                        <button type="button" class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.74rem; margin-right: 4px;" onclick="retestURL('${escapeHtml(item.url)}')">🔁 Scan</button>
+                        <button type="button" class="delete-btn activity-only-panel" style="vertical-align: middle;" onclick="deleteHomeAuditLog(${item.id})" title="Delete Record">🗑️</button>
                     </td>
                 </tr>
             `).join('');
         } catch (err) {
-            tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--red); padding: 20px;">Failed to load recent activity</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--red); padding: 20px;">Failed to load scan activity</td></tr>`;
         }
     }
 
-    function animateCounter(id, target) {
+    async function inspectScanDetail(logId) {
+        const modal = document.getElementById('homeForensicModal');
+        if (!modal) return;
+        try {
+            const res = await fetch(`/api/logs/${logId}`);
+            if (!res.ok) {
+                showToast('Unable to load forensic report', 'error');
+                return;
+            }
+            const item = await res.json();
+            document.getElementById('forensicModalUrl').textContent = item.url || 'N/A';
+            document.getElementById('forensicModalTime').textContent = item.scanned_at || '';
+            document.getElementById('forensicModalVerdict').innerHTML = `<span class="prediction-pill ${escapeHtml(item.prediction)}">${escapeHtml((item.prediction || '').toUpperCase())}</span>`;
+            document.getElementById('forensicModalRisk').textContent = (item.risk_score ?? 0) + '/100';
+            document.getElementById('forensicModalConfidence').textContent = (item.confidence ?? 0) + '%';
+            document.getElementById('forensicModalAnomaly').innerHTML = item.is_anomaly ? '<span class="anomaly-badge">⚡ ANOMALY</span>' : '<span style="color:var(--green)">Normal</span>';
+
+            const exp = item.explanation || {};
+            const narrative = exp.summary_narrative || exp.narrative || 'Explainable AI attribution computed during scan.';
+            const narEl = document.getElementById('forensicModalNarrative');
+            narEl.className = 'narrative-box ' + (item.prediction || '');
+            narEl.textContent = narrative;
+
+            const factors = exp.top_features || exp.top_factors || [];
+            const tbody = document.getElementById('forensicModalFactors');
+            if (factors.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);">No feature deviations recorded.</td></tr>';
+            } else {
+                tbody.innerHTML = factors.map(f => {
+                    const isRisk = f.direction === 'increases_malicious_prediction' || f.impact === 'increases_risk' || f.shap_value > 0;
+                    const badge = isRisk ? `<span class="impact-badge positive">+${Math.abs(f.shap_value).toFixed(3)} Risk</span>` : `<span class="impact-badge negative">-${Math.abs(f.shap_value).toFixed(3)} Safe</span>`;
+                    const valDisp = typeof f.value === 'number' ? (Number.isInteger(f.value) ? f.value : f.value.toFixed(3)) : f.value;
+                    return `<tr>
+                        <td><strong>${escapeHtml(f.display_name || f.feature)}</strong></td>
+                        <td style="font-family:'JetBrains Mono', monospace;">${escapeHtml(String(valDisp))}</td>
+                        <td>${badge}</td>
+                        <td style="color: var(--text-secondary);">${escapeHtml(f.explanation || '')}</td>
+                    </tr>`;
+                }).join('');
+            }
+
+            const featGrid = document.getElementById('forensicModalFeatures');
+            featGrid.innerHTML = '';
+            if (item.features) {
+                for (const [key, value] of Object.entries(item.features)) {
+                    const tag = document.createElement('div');
+                    tag.className = 'feature-tag';
+                    const displayVal = typeof value === 'number' ? (Number.isInteger(value) ? value : value.toFixed(3)) : value;
+                    tag.innerHTML = `<span class="name">${escapeHtml(key)}</span><span class="value">${escapeHtml(String(displayVal))}</span>`;
+                    featGrid.appendChild(tag);
+                }
+            }
+
+            const rescanBtn = document.getElementById('forensicRescanBtn');
+            if (rescanBtn) {
+                rescanBtn.onclick = () => {
+                    closeHomeForensicModal();
+                    retestURL(item.url);
+                };
+            }
+
+            modal.classList.add('active');
+        } catch (err) {
+            showToast('Error fetching forensic details', 'error');
+        }
+    }
+
+    function closeHomeForensicModal() {
+        const modal = document.getElementById('homeForensicModal');
+        if (modal) modal.classList.remove('active');
+    }
+
+    function animateCounter(id, target, suffix = '', decimals = 0) {
         const el = document.getElementById(id);
         if (!el) return;
-        const start = parseInt(el.textContent) || 0;
-        const duration = 750;
+        const targetNum = Number(target) || 0;
+        const formatVal = (n) => (decimals > 0 ? Number(n).toFixed(decimals) : Math.round(n)) + suffix;
+        const currentClean = (el.textContent || '0').replace(/[^0-9.-]/g, '');
+        const start = parseFloat(currentClean) || 0;
+        const targetStr = formatVal(targetNum);
+        if (el.textContent === targetStr) return;
+        const duration = 650;
         const startTime = performance.now();
         function update(currentTime) {
             const elapsed = currentTime - startTime;
             const progress = Math.min(elapsed / duration, 1);
             const eased = 1 - Math.pow(1 - progress, 3);
-            el.textContent = Math.round(start + (target - start) * eased);
+            const val = start + (targetNum - start) * eased;
+            el.textContent = progress >= 1 ? targetStr : formatVal(val);
             if (progress < 1) requestAnimationFrame(update);
         }
         requestAnimationFrame(update);
+        // Safety net if animation frames are throttled in background tabs
+        setTimeout(() => { el.textContent = targetStr; }, duration + 80);
     }
 
     function fillAndScan(sampleUrl) {
+        if (currentPortalMode !== 'all' && currentPortalMode !== 'scanner') {
+            setPortalView('scanner', document.querySelectorAll('#portalViewTabs .portal-tab-btn')[1]);
+        }
         const input = document.getElementById('urlInput');
         input.value = sampleUrl;
         scanURL();
     }
 
     function retestURL(url) {
+        if (currentPortalMode !== 'all' && currentPortalMode !== 'scanner') {
+            setPortalView('scanner', document.querySelectorAll('#portalViewTabs .portal-tab-btn')[1]);
+        }
         const input = document.getElementById('urlInput');
         input.value = url;
-        window.scrollTo({ top: input.offsetTop - 100, behavior: 'smooth' });
+        input.scrollIntoView({ behavior: 'smooth', block: 'center' });
         scanURL();
     }
 
@@ -444,9 +1964,7 @@
         const urlInput = document.getElementById('urlInput');
         const errBox = document.getElementById('scanErrorBox');
         if (urlInput) urlInput.classList.remove('input-error');
-        if (errBox) {
-            errBox.style.display = 'none';
-        }
+        if (errBox) errBox.style.display = 'none';
     }
 
     function showUrlInputError(message, resolution) {
@@ -457,7 +1975,7 @@
 
         if (urlInput) {
             urlInput.classList.remove('input-error');
-            void urlInput.offsetWidth; // Force DOM reflow to re-trigger shake animation
+            void urlInput.offsetWidth;
             urlInput.classList.add('input-error');
             urlInput.focus();
         }
@@ -473,51 +1991,29 @@
             errBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
 
-        // Hide previous scan results when error occurs
         const results = document.getElementById('scanResults');
         if (results) results.style.display = 'none';
-
         showToast(message, 'error');
     }
 
     function validateClientUrl(rawUrl) {
         if (!rawUrl || typeof rawUrl !== 'string') {
-            return {
-                valid: false,
-                error: 'Please enter a URL to scan.',
-                resolution: 'Type or paste a web address like https://example.com or google.com into the input field.'
-            };
+            return { valid: false, error: 'Please enter a URL to scan.', resolution: 'Type or paste a web address like https://example.com or google.com into the input field.' };
         }
         const clean = rawUrl.trim();
         if (clean.length === 0) {
-            return {
-                valid: false,
-                error: 'URL field cannot be empty.',
-                resolution: 'Provide a target link or click one of the quick test chips above.'
-            };
+            return { valid: false, error: 'URL field cannot be empty.', resolution: 'Provide a target link or click one of the quick test chips above.' };
         }
         if (clean.length < 3) {
-            return {
-                valid: false,
-                error: 'URL is too short to be a valid web address.',
-                resolution: 'Ensure you enter a full hostname (e.g., example.com).'
-            };
+            return { valid: false, error: 'URL is too short to be a valid web address.', resolution: 'Ensure you enter a full hostname (e.g., example.com).' };
         }
         if (/\s/.test(clean)) {
-            return {
-                valid: false,
-                error: 'Invalid URL format: Web addresses cannot contain whitespace.',
-                resolution: 'Remove spaces or replace them with URL encoding (%20) in the address path.'
-            };
+            return { valid: false, error: 'Invalid URL format: Web addresses cannot contain whitespace.', resolution: 'Remove spaces or replace them with URL encoding (%20) in the address path.' };
         }
         if (clean.includes('://')) {
             const scheme = clean.split('://')[0].toLowerCase();
             if (scheme !== 'http' && scheme !== 'https') {
-                return {
-                    valid: false,
-                    error: `Invalid protocol '${scheme}://'. CyberShield only scans HTTP and HTTPS addresses.`,
-                    resolution: 'Prefix your web link with http:// or https://.'
-                };
+                return { valid: false, error: `Invalid protocol '${scheme}://'. CyberShield only scans HTTP and HTTPS addresses.`, resolution: 'Prefix your web link with http:// or https://.' };
             }
         }
         const target = clean.includes('://') ? clean : 'http://' + clean;
@@ -525,46 +2021,43 @@
             const parsed = new URL(target);
             const host = parsed.hostname;
             if (!host) {
-                return {
-                    valid: false,
-                    error: 'Invalid URL: Missing domain or host address.',
-                    resolution: 'Enter a valid domain name like example.com or a public IP address.'
-                };
+                return { valid: false, error: 'Invalid URL: Missing domain or host address.', resolution: 'Enter a valid domain name like example.com or a public IP address.' };
             }
-            if (host === 'localhost' || host === '127.0.0.1') {
-                return { valid: true };
-            }
+            if (host === 'localhost' || host === '127.0.0.1') return { valid: true };
             const ipv4Regex = /^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
-            if (ipv4Regex.test(host)) {
-                return { valid: true };
-            }
+            if (ipv4Regex.test(host)) return { valid: true };
             const domainRegex = /^(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$/;
             if (!domainRegex.test(host)) {
-                return {
-                    valid: false,
-                    error: `Invalid domain format '${host}'.`,
-                    resolution: 'Ensure the domain has a valid extension (e.g., .com, .org, .net, or .io). Example: google.com or https://example.com/login.'
-                };
+                return { valid: false, error: `Invalid domain format '${host}'.`, resolution: 'Ensure the domain has a valid extension (e.g., .com, .org, .net, or .io). Example: google.com or https://example.com/login.' };
             }
             return { valid: true };
         } catch (e) {
-            return {
-                valid: false,
-                error: 'Malformed URL syntax. Please enter a valid web address.',
-                resolution: 'Check for special characters or typos in the URL structure.'
-            };
+            return { valid: false, error: 'Malformed URL syntax. Please enter a valid web address.', resolution: 'Check for special characters or typos in the URL structure.' };
         }
+    }
+
+    function setPipelineStep(stepNum) {
+        const tracker = document.getElementById('scanPipelineTracker');
+        if (!tracker) return;
+        tracker.style.display = 'flex';
+        ['pipeStep1', 'pipeStep2', 'pipeStep3'].forEach((id, idx) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.remove('active', 'done');
+            if (idx + 1 < stepNum) el.classList.add('done');
+            else if (idx + 1 === stepNum) el.classList.add('active');
+        });
     }
 
     async function scanURL() {
         if (isScanning) return;
         const urlInput = document.getElementById('urlInput');
         const scanBtn = document.getElementById('scanBtn');
+        const scannerCard = document.getElementById('scannerCard');
         const url = urlInput.value.trim();
 
         clearUrlInputError();
 
-        // Perform client-side URL syntax validation
         const valResult = validateClientUrl(url);
         if (!valResult.valid) {
             showUrlInputError(valResult.error, valResult.resolution);
@@ -574,6 +2067,11 @@
         isScanning = true;
         scanBtn.classList.add('loading');
         scanBtn.textContent = 'ANALYZING...';
+        if (scannerCard) scannerCard.classList.add('is-cyber-scanning');
+        triggerRadarScanPing();
+        setPipelineStep(1);
+        const step2Timer = setTimeout(() => { if (isScanning) setPipelineStep(2); }, 250);
+        const step3Timer = setTimeout(() => { if (isScanning) setPipelineStep(3); }, 650);
 
         try {
             const res = await fetch('/api/scan', {
@@ -589,17 +2087,27 @@
                 return;
             }
 
+            setPipelineStep(4);
             clearUrlInputError();
             showResults(data);
+            triggerRadarScanPing();
             showToast(`Scan complete: ${data.prediction.toUpperCase()} (Risk Score: ${data.risk_score})`, data.prediction === 'safe' ? 'success' : (data.prediction === 'malicious' ? 'error' : 'warning'));
             loadStats();
             loadRecentActivity();
+            loadHomeAnalytics();
         } catch (err) {
             showUrlInputError('Network error while connecting to scan engine.', 'Verify that your CyberShield local server is running and try again.');
         } finally {
+            clearTimeout(step2Timer);
+            clearTimeout(step3Timer);
             isScanning = false;
             scanBtn.classList.remove('loading');
             scanBtn.textContent = '⚡ SCAN';
+            if (scannerCard) scannerCard.classList.remove('is-cyber-scanning');
+            setTimeout(() => {
+                const tracker = document.getElementById('scanPipelineTracker');
+                if (tracker && !isScanning) tracker.style.display = 'none';
+            }, 1200);
         }
     }
 
@@ -628,13 +2136,9 @@
             ? '<span class="anomaly-badge">⚡ ANOMALY DETECTED</span>'
             : '<span style="color:var(--green)">Normal Pattern</span>';
 
-        // 1. Render Explainable AI (XAI)
         renderXAI(data.explanation, data.prediction);
-
-        // 2. Render Threat Intelligence
         renderThreatIntel(data.threat_intel);
 
-        // 3. Render 20 Features
         const featGrid = document.getElementById('featuresGrid');
         featGrid.innerHTML = '';
         if (data.features) {
@@ -653,7 +2157,6 @@
         const inlineAdvisory = document.getElementById('inlineThreatResolutionBox');
         const inlineDomain = document.getElementById('inlineThreatDomain');
 
-        // Automatically display Threat Resolution Playbook under scan metrics if threat detected
         if (data.prediction === 'malicious' || (data.prediction === 'suspicious' && data.is_anomaly) || data.risk_score >= 60) {
             playAlertSound();
             if (advisoryBtn) advisoryBtn.style.display = 'inline-flex';
@@ -666,9 +2169,7 @@
                 } catch(e) {}
                 if (inlineDomain) inlineDomain.textContent = host;
             }
-            setTimeout(() => {
-                openThreatResolutionModal(data);
-            }, 350);
+            setTimeout(() => openThreatResolutionModal(data), 350);
         } else {
             if (advisoryBtn) advisoryBtn.style.display = 'none';
             if (inlineAdvisory) inlineAdvisory.style.display = 'none';
@@ -686,11 +2187,9 @@
             return;
         }
 
-        // Narrative
         narrativeBox.className = 'narrative-box ' + prediction;
         narrativeBox.textContent = explanation.summary_narrative || explanation.narrative || 'Explainable AI analysis generated.';
 
-        // Top Factors Table
         const topFactors = explanation.top_features || explanation.top_factors || [];
         if (topFactors.length === 0) {
             tableBody.innerHTML = '<tr><td colspan="4" style="color:var(--text-muted);text-align:center;">No significant deviation from baseline.</td></tr>';
@@ -704,7 +2203,7 @@
                 return `
                     <tr>
                         <td><strong>${escapeHtml(featTitle)}</strong></td>
-                        <td style="font-family:'Share Tech Mono', monospace;">${escapeHtml(String(valDisplay))}</td>
+                        <td style="font-family:'JetBrains Mono', monospace;">${escapeHtml(String(valDisplay))}</td>
                         <td><span class="impact-badge ${impactClass}">${impactLabel}</span></td>
                         <td style="color: var(--text-secondary);">${escapeHtml(f.explanation || '')}</td>
                     </tr>
@@ -712,7 +2211,6 @@
             }).join('');
         }
 
-        // SHAP Plotly Bar Chart
         renderShapChart(explanation);
     }
 
@@ -724,21 +2222,18 @@
             return;
         }
 
-        // Sort by magnitude
+        const tokens = getPlotlyThemeTokens();
         const items = [...factors].reverse();
         const yLabels = items.map(f => (f.display_name || f.feature).replace(/_/g, ' '));
         const xValues = items.map(f => f.shap_value);
-        const colors = items.map(f => f.shap_value >= 0 ? '#ff3366' : '#00ff88');
+        const colors = items.map(f => f.shap_value >= 0 ? tokens.dangerColor : tokens.safeColor);
 
         const trace = {
             type: 'bar',
             orientation: 'h',
             x: xValues,
             y: yLabels,
-            marker: {
-                color: colors,
-                opacity: 0.85
-            },
+            marker: { color: colors, opacity: 0.88, line: { color: tokens.gridColor, width: 1 } },
             text: xValues.map(v => (v > 0 ? '+' : '') + v.toFixed(3)),
             textposition: 'auto',
             hoverinfo: 'x+y'
@@ -747,18 +2242,16 @@
         const layout = {
             paper_bgcolor: 'rgba(0,0,0,0)',
             plot_bgcolor: 'rgba(0,0,0,0)',
-            font: { family: 'Rajdhani, sans-serif', color: '#8b95a5' },
+            font: { family: tokens.fontFamily, color: tokens.secondaryColor, size: 11 },
             margin: { l: 160, r: 40, t: 10, b: 40 },
             xaxis: {
                 title: 'SHAP Value (Contribution to Malicious Probability)',
                 zeroline: true,
-                zerolinecolor: 'rgba(0, 245, 255, 0.4)',
-                gridcolor: 'rgba(0, 245, 255, 0.08)'
+                zerolinecolor: tokens.zerolineColor,
+                gridcolor: tokens.gridColor,
+                tickfont: { color: tokens.textColor, size: 11 }
             },
-            yaxis: {
-                automargin: true,
-                tickfont: { color: '#e8eaed', size: 12 }
-            }
+            yaxis: { automargin: true, tickfont: { color: tokens.textColor, size: 12 } }
         };
 
         Plotly.newPlot('shapChart', [trace], layout, { responsive: true, displayModeBar: false });
@@ -846,7 +2339,6 @@
         const rawUrl = data.url || document.getElementById('urlInput').value.trim() || 'Unknown target';
         urlEl.textContent = rawUrl;
 
-        // Parse domain
         let domain = rawUrl;
         try {
             const parsed = new URL(rawUrl.startsWith('http') ? rawUrl : 'http://' + rawUrl);
@@ -859,7 +2351,6 @@
         const isMal = data.prediction === 'malicious';
         verdictEl.textContent = (data.prediction || 'MALICIOUS').toUpperCase();
         verdictEl.style.color = isMal ? 'var(--red)' : 'var(--yellow)';
-
         riskEl.textContent = `${data.risk_score || 0} / 100 (${data.malicious_probability || 0}%)`;
 
         if (data.is_anomaly) {
@@ -908,9 +2399,7 @@ Generated by CyberShield Security Intelligence Platform
         if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(report).then(() => {
                 showToast('Incident Advisory & Report copied to clipboard!', 'success');
-            }).catch(() => {
-                fallbackCopyText(report);
-            });
+            }).catch(() => fallbackCopyText(report));
         } else {
             fallbackCopyText(report);
         }
@@ -926,24 +2415,298 @@ Generated by CyberShield Security Intelligence Platform
         showToast('Incident Advisory & Report copied to clipboard!', 'success');
     }
 
-    // Modal click outside & ESC key handling
     document.getElementById('threatResolutionModal').addEventListener('click', (e) => {
         if (e.target.id === 'threatResolutionModal') closeThreatResolutionModal();
     });
+    document.getElementById('homeForensicModal').addEventListener('click', (e) => {
+        if (e.target.id === 'homeForensicModal') closeHomeForensicModal();
+    });
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') closeThreatResolutionModal();
+        if (e.key === 'Escape') {
+            closeThreatResolutionModal();
+            closeHomeForensicModal();
+        }
     });
-
-    document.getElementById('urlInput').addEventListener('input', () => {
-        clearUrlInputError();
-    });
-
+    document.getElementById('urlInput').addEventListener('input', clearUrlInputError);
     document.getElementById('urlInput').addEventListener('keypress', (e) => {
         if (e.key === 'Enter') scanURL();
     });
 
-    // Initialize home page
+    // ── Real-Time Security Operations Center (SOC) Telemetry Visualizations ──
+    let currentHomeTimeframe = 'all';
+    let lastHomeOverviewData = null;
+    let lastHomeDailyData = null;
+    let lastHomeExtData = null;
+
+    function getPlotlyThemeTokens() {
+        const theme = document.documentElement.getAttribute('data-theme') || 'warm-stone';
+        const isCyber = theme === 'electric-cyber';
+        return {
+            isCyber,
+            textColor: isCyber ? '#F0F6FC' : '#111827',
+            secondaryColor: isCyber ? '#CBD5E1' : '#334155',
+            mutedColor: isCyber ? '#94A3B8' : '#64748B',
+            gridColor: isCyber ? 'rgba(255, 255, 255, 0.08)' : 'rgba(17, 24, 39, 0.07)',
+            zerolineColor: isCyber ? 'rgba(0, 245, 255, 0.28)' : 'rgba(17, 24, 39, 0.16)',
+            pieLineColor: isCyber ? 'rgba(15, 23, 42, 0.8)' : 'rgba(255, 255, 255, 0.9)',
+            safeColor: isCyber ? '#00FF88' : '#047857',
+            warnColor: isCyber ? '#FFCC00' : '#D97706',
+            dangerColor: isCyber ? '#FF3366' : '#DC2626',
+            fontFamily: "'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif"
+        };
+    }
+
+    function setHomeTimeframe(tf, el) {
+        currentHomeTimeframe = tf;
+        const selector = document.getElementById('homeTimeframeSelector');
+        if (selector) {
+            selector.querySelectorAll('.timeframe-btn').forEach(btn => btn.classList.remove('active'));
+        }
+        if (el) el.classList.add('active');
+        const badge = document.getElementById('telemetryPeriodBadge');
+        if (badge) badge.textContent = tf === 'all' ? 'ALL TIME' : `LAST ${tf.toUpperCase()}`;
+        loadHomeAnalytics();
+    }
+
+    function refreshHomeAnalytics() {
+        showToast('Syncing CyberShield OS telemetry...', 'info');
+        loadStats();
+        loadRecentActivity();
+        loadHomeModelMetrics();
+        loadHomeAnalytics();
+        loadHibpStatus();
+    }
+
+    async function loadHomeAnalytics() {
+        try {
+            const [extRes, dailyRes] = await Promise.all([
+                fetch(`/api/analytics/extended?timeframe=${currentHomeTimeframe}`),
+                fetch('/api/analytics/daily')
+            ]);
+            if (extRes.ok) {
+                lastHomeExtData = await extRes.json();
+                latestExtendedData = lastHomeExtData;
+                lastHomeOverviewData = lastHomeExtData.overview || lastHomeExtData;
+                const telPeriodScans = document.getElementById('telPeriodScans');
+                const telPeriodAnom = document.getElementById('telPeriodAnom');
+                const telPeriodTag = document.getElementById('telPeriodTag');
+                if (telPeriodScans) telPeriodScans.textContent = lastHomeOverviewData.total ?? lastHomeOverviewData.total_scans ?? 0;
+                if (telPeriodAnom) telPeriodAnom.textContent = `${lastHomeOverviewData.anomalies || 0} anomalies • Avg Risk ${Number(lastHomeOverviewData.avg_risk || 0).toFixed(1)}%`;
+                if (telPeriodTag) telPeriodTag.textContent = currentHomeTimeframe === 'all' ? 'ALL TIME' : `LAST ${currentHomeTimeframe.toUpperCase()}`;
+            }
+            if (dailyRes.ok) {
+                lastHomeDailyData = await dailyRes.json();
+            }
+            renderHomeCharts();
+            if (latestModelMetrics && currentPortalMode === 'telemetry') {
+                renderHomeFeatureImportanceChart(latestModelMetrics);
+            }
+            updateCyberOsTicker();
+        } catch (err) {
+            console.error('Failed to load SOC analytics telemetry:', err);
+        }
+    }
+
+    function renderHomeCharts() {
+        if (lastHomeOverviewData) renderHomeDonutChart(lastHomeOverviewData);
+        if (lastHomeDailyData) renderHomeActivityChart(lastHomeDailyData);
+        if (lastHomeExtData && lastHomeExtData.risk_distribution) renderHomeRiskHistogram(lastHomeExtData.risk_distribution);
+        if (lastHomeExtData) renderHomeThreatFactors(lastHomeExtData.top_characteristics || lastHomeExtData.top_threat_characteristics || []);
+        if (latestModelMetrics && currentPortalMode === 'telemetry') renderHomeFeatureImportanceChart(latestModelMetrics);
+    }
+
+    function renderHomeFeatureImportanceChart(metrics) {
+        const container = document.getElementById('homeFeatureImportanceChart');
+        if (!container || !metrics || !metrics.feature_importance) return;
+        const entries = Object.entries(metrics.feature_importance).sort((a, b) => b[1] - a[1]).slice(0, 12).reverse();
+        if (entries.length === 0) return;
+
+        const tokens = getPlotlyThemeTokens();
+        const yLabels = entries.map(([k]) => k.replace(/_/g, ' '));
+        const xValues = entries.map(([, v]) => +(v * 100).toFixed(2));
+
+        const trace = {
+            x: xValues,
+            y: yLabels,
+            type: 'bar',
+            orientation: 'h',
+            marker: {
+                color: tokens.isCyber ? '#00F5FF' : '#047857',
+                opacity: 0.88,
+                line: { color: tokens.gridColor, width: 1 }
+            },
+            text: xValues.map(v => `${v}%`),
+            textposition: 'auto'
+        };
+
+        const layout = {
+            paper_bgcolor: 'rgba(0,0,0,0)',
+            plot_bgcolor: 'rgba(0,0,0,0)',
+            font: { family: tokens.fontFamily, color: tokens.secondaryColor, size: 11 },
+            margin: { t: 20, b: 40, l: 170, r: 30 },
+            xaxis: { title: 'Feature Importance Weight (%)', gridcolor: tokens.gridColor, tickfont: { color: tokens.textColor, size: 11 } },
+            yaxis: { automargin: true, tickfont: { color: tokens.textColor, size: 11 } }
+        };
+
+        Plotly.newPlot('homeFeatureImportanceChart', [trace], layout, { responsive: true, displayModeBar: false });
+    }
+
+    function refreshDashboardChartsTheme() {
+        renderHomeCharts();
+        if (window.currentThreatScanData && window.currentThreatScanData.explanation) {
+            renderShapChart(window.currentThreatScanData.explanation);
+        }
+    }
+
+    function renderHomeDonutChart(overview) {
+        const container = document.getElementById('homeDonutChart');
+        if (!container) return;
+        const total = overview.total ?? overview.total_scans ?? 0;
+        if (total === 0) {
+            container.innerHTML = `<div style="height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-muted); gap: 8px;"><div style="font-size: 2rem;">🥧</div><div style="font-size: 0.85rem;">No scans recorded in this timeframe</div></div>`;
+            return;
+        }
+
+        const safe = overview.safe || 0;
+        const sus = overview.suspicious || 0;
+        const mal = overview.malicious || 0;
+        const tokens = getPlotlyThemeTokens();
+
+        const trace = {
+            values: [safe, sus, mal],
+            labels: ['Safe', 'Suspicious', 'Malicious'],
+            type: 'pie',
+            hole: 0.58,
+            marker: {
+                colors: [tokens.safeColor, tokens.warnColor, tokens.dangerColor],
+                line: { color: tokens.pieLineColor, width: 2 }
+            },
+            textinfo: 'label+percent',
+            hoverinfo: 'label+value+percent'
+        };
+
+        const layout = {
+            paper_bgcolor: 'rgba(0,0,0,0)',
+            plot_bgcolor: 'rgba(0,0,0,0)',
+            font: { family: tokens.fontFamily, color: tokens.secondaryColor, size: 12 },
+            margin: { t: 20, b: 20, l: 20, r: 20 },
+            showlegend: true,
+            legend: { orientation: 'h', x: 0.1, y: -0.1, font: { color: tokens.textColor } }
+        };
+
+        Plotly.newPlot('homeDonutChart', [trace], layout, { responsive: true, displayModeBar: false });
+    }
+
+    function renderHomeActivityChart(dailyData) {
+        const container = document.getElementById('homeActivityChart');
+        if (!container) return;
+        if (!dailyData || dailyData.length === 0) {
+            container.innerHTML = `<div style="height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-muted); gap: 8px;"><div style="font-size: 2rem;">📊</div><div style="font-size: 0.85rem;">No activity recorded in this period</div></div>`;
+            return;
+        }
+
+        const tokens = getPlotlyThemeTokens();
+        const dates = dailyData.map(d => d.date);
+        const traces = [
+            { name: 'Safe', x: dates, y: dailyData.map(d => d.safe), type: 'bar', marker: { color: tokens.safeColor } },
+            { name: 'Suspicious', x: dates, y: dailyData.map(d => d.suspicious), type: 'bar', marker: { color: tokens.warnColor } },
+            { name: 'Malicious', x: dates, y: dailyData.map(d => d.malicious), type: 'bar', marker: { color: tokens.dangerColor } }
+        ];
+
+        const layout = {
+            paper_bgcolor: 'rgba(0,0,0,0)',
+            plot_bgcolor: 'rgba(0,0,0,0)',
+            font: { family: tokens.fontFamily, color: tokens.secondaryColor, size: 11 },
+            barmode: 'stack',
+            margin: { t: 30, b: 40, l: 45, r: 15 },
+            xaxis: { type: 'category', gridcolor: tokens.gridColor, tickangle: -25, tickfont: { color: tokens.textColor, size: 11 } },
+            yaxis: { title: 'Scans', gridcolor: tokens.gridColor, dtick: 1, tickfont: { color: tokens.textColor, size: 11 } },
+            legend: { orientation: 'h', x: 0.05, y: 1.18, font: { color: tokens.textColor } }
+        };
+
+        Plotly.newPlot('homeActivityChart', traces, layout, { responsive: true, displayModeBar: false });
+    }
+
+    function renderHomeRiskHistogram(dist) {
+        const container = document.getElementById('homeRiskHistogram');
+        if (!container) return;
+        const labels = Object.keys(dist);
+        const counts = Object.values(dist);
+        const total = counts.reduce((a, b) => a + b, 0);
+
+        if (total === 0) {
+            container.innerHTML = `<div style="height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-muted); gap: 8px;"><div style="font-size: 2rem;">📶</div><div style="font-size: 0.85rem;">No risk distributions recorded</div></div>`;
+            return;
+        }
+
+        const tokens = getPlotlyThemeTokens();
+        const bucketColors = tokens.isCyber
+            ? ['#00FF88', '#88FF00', '#FFCC00', '#FF6B35', '#FF3366']
+            : ['#047857', '#10B981', '#F59E0B', '#EA580C', '#DC2626'];
+
+        const trace = {
+            x: labels,
+            y: counts,
+            type: 'bar',
+            marker: { color: bucketColors, opacity: 0.9, line: { color: tokens.gridColor, width: 1 } },
+            text: counts.map(c => c > 0 ? c : ''),
+            textposition: 'auto'
+        };
+
+        const layout = {
+            paper_bgcolor: 'rgba(0,0,0,0)',
+            plot_bgcolor: 'rgba(0,0,0,0)',
+            font: { family: tokens.fontFamily, color: tokens.secondaryColor, size: 11 },
+            margin: { t: 30, b: 40, l: 45, r: 15 },
+            xaxis: { title: 'Risk Range', gridcolor: tokens.gridColor, tickfont: { color: tokens.textColor, size: 11 } },
+            yaxis: { title: 'URLs Scanned', gridcolor: tokens.gridColor, dtick: 1, tickfont: { color: tokens.textColor, size: 11 } }
+        };
+
+        Plotly.newPlot('homeRiskHistogram', [trace], layout, { responsive: true, displayModeBar: false });
+    }
+
+    function renderHomeThreatFactors(factors) {
+        const container = document.getElementById('homeThreatFactors');
+        if (!container) return;
+        if (!factors || factors.length === 0) {
+            container.innerHTML = `<div style="height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-muted); gap: 8px;"><div style="font-size: 2rem;">🚨</div><div style="font-size: 0.85rem;">No malicious characteristics triggered yet</div></div>`;
+            return;
+        }
+
+        const tokens = getPlotlyThemeTokens();
+        const items = [...factors].reverse();
+        const trace = {
+            x: items.map(f => f.count),
+            y: items.map(f => f.name || f.label),
+            type: 'bar',
+            orientation: 'h',
+            marker: { color: tokens.dangerColor, opacity: 0.88, line: { color: tokens.isCyber ? 'rgba(255, 51, 102, 0.5)' : '#991B1B', width: 1 } },
+            text: items.map(f => `${f.count} scans`),
+            textposition: 'auto'
+        };
+
+        const layout = {
+            paper_bgcolor: 'rgba(0,0,0,0)',
+            plot_bgcolor: 'rgba(0,0,0,0)',
+            font: { family: tokens.fontFamily, color: tokens.secondaryColor, size: 11 },
+            margin: { t: 20, b: 40, l: 160, r: 25 },
+            xaxis: { title: 'Frequency', gridcolor: tokens.gridColor, dtick: 1, tickfont: { color: tokens.textColor, size: 11 } },
+            yaxis: { automargin: true, tickfont: { color: tokens.textColor, size: 11 } }
+        };
+
+        Plotly.newPlot('homeThreatFactors', [trace], layout, { responsive: true, displayModeBar: false });
+    }
+
+    // Boot CyberShield Threat Analysis OS Portal (Animations strictly on Home Page)
+    initHomeCyberCanvas();
+    startCyberRadarAnimation();
+    startCyberWaveformAnimation();
     loadStats();
     loadRecentActivity();
+    loadHomeModelMetrics();
+    loadHomeAnalytics();
+    loadHibpStatus();
+    startLiveSyncLoop();
+    window.addEventListener('resize', () => drawCyberWaveform(latestStreamScans, waveformPhase));
 </script>
 {% endblock %}

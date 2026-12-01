@@ -15,7 +15,7 @@
         <div style="margin-bottom: 18px; display: flex; justify-content: center;">
             <img src="{{ url_for('static', filename='logo.png') }}" alt="CyberShield Logo" style="width: 100px; height: 100px; border-radius: 18px; object-fit: contain; filter: drop-shadow(0 0 20px var(--cyan-glow));">
         </div>
-        <h2 style="font-family: 'Orbitron', sans-serif; font-size: 2.2rem; background: linear-gradient(135deg, #00f5ff, #ff00e5); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: 16px;">
+        <h2 style="font-family: 'Space Grotesk', -apple-system, sans-serif; font-size: 2.2rem; font-weight: 700; color: var(--text-primary); margin-bottom: 16px;">
             CYBERSHIELD 2.0 ENTERPRISE
         </h2>
         <p style="color: var(--text-secondary); font-size: 1.15rem; max-width: 760px; margin: 0 auto; line-height: 1.8;">
@@ -25,6 +25,55 @@
         </p>
     </div>
 
+    <!-- Live Architecture Telemetry Strip -->
+    <div class="stats-grid slide-up" id="aboutLiveStats" style="grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); margin-bottom: 24px;">
+        <div class="stat-card cyan">
+            <div class="stat-top-row">
+                <div class="stat-icon">🎯</div>
+                <span class="stat-chip" id="archModelStatusChip">LIVE MODEL</span>
+            </div>
+            <div class="stat-value" id="archRfAccuracy">—</div>
+            <div class="stat-label">RF Model Accuracy</div>
+        </div>
+        <div class="stat-card green">
+            <div class="stat-top-row">
+                <div class="stat-icon">🧬</div>
+                <span class="stat-chip safe" id="archCorpusChip">CORPUS</span>
+            </div>
+            <div class="stat-value" id="archCorpusTotal">—</div>
+            <div class="stat-label">Training + Test URLs</div>
+        </div>
+        <div class="stat-card magenta">
+            <div class="stat-top-row">
+                <div class="stat-icon">🛡️</div>
+                <span class="stat-chip magenta" id="archAnomalyChip">ISOLATION FOREST</span>
+            </div>
+            <div class="stat-value" id="archUserScans">—</div>
+            <div class="stat-label">Your Live Audited URLs</div>
+        </div>
+        <div class="stat-card yellow">
+            <div class="stat-top-row">
+                <div class="stat-icon">📈</div>
+                <span class="stat-chip warning" id="archHibpChip">HIBP SENSOR</span>
+            </div>
+            <div class="stat-value" id="archAvgRisk">—</div>
+            <div class="stat-label">Your Exact Avg Threat Risk</div>
+        </div>
+    </div>
+
+    <!-- Live Runtime & Sync Bar -->
+    <div class="card slide-up" style="margin-bottom: 24px; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; color: var(--text-secondary);">
+            <span class="status-pulse-dot" style="background: var(--green);"></span>
+            <span id="archLiveHeartbeatText">Connecting to CyberShield telemetry kernel...</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+            <span id="archLastSyncTime" style="font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: var(--text-muted);">Synced —</span>
+            <button type="button" class="btn btn-secondary" style="padding: 7px 14px; font-size: 0.82rem;" onclick="loadArchitectureLive()">↻ Sync Telemetry</button>
+            <button type="button" class="btn btn-primary" style="padding: 7px 14px; font-size: 0.82rem;" id="archRetrainBtn" onclick="retrainModelFromAbout()">🧠 Retrain Model</button>
+        </div>
+    </div>
+
     <!-- Architecture & Core Modules Grid -->
     <div class="about-grid slide-up">
         <div class="about-card">
@@ -32,7 +81,8 @@
             <h3>Random Forest Classifier</h3>
             <p>
                 Trained on lexical and host-based URL features with 100 decision trees, gini impurity criteria,
-                and calibrated probability outputs. Delivers &gt;90% detection accuracy on evasive phishing and malware URLs.
+                and calibrated probability outputs. Live benchmark:
+                <strong id="archRfSummary" style="color: var(--cyan);">loading live metrics...</strong>
             </p>
         </div>
 
@@ -40,8 +90,8 @@
             <div class="card-icon">🔬</div>
             <h3>Explainable AI (SHAP)</h3>
             <p>
-                Integrates SHAP (SHapley Additive exPlanations) TreeExplainer to compute exact feature attribution
-                for every single URL. Generates human-readable cybersecurity narratives so analysts know exactly why an alert was triggered.
+                Integrates SHAP (SHapley Additive exPlanations) TreeExplainer (<span id="archShapVer" style="color: var(--cyan); font-family: 'JetBrains Mono', monospace;">active</span>)
+                to compute exact per-feature attribution for every single URL.
             </p>
         </div>
 
@@ -49,8 +99,9 @@
             <div class="card-icon">🔮</div>
             <h3>Zero-Day Anomaly Detection</h3>
             <p>
-                Powered by Scikit-learn's Isolation Forest algorithm. Isolates observations in sub-sampled feature space
-                to identify novel obfuscation tricks, homograph attacks, and zero-day threat variants.
+                Powered by Scikit-learn's Isolation Forest algorithm. Currently tracking
+                <strong id="archAnomalySummary" style="color: var(--magenta);">0 structural outliers</strong>
+                across your scanned targets.
             </p>
         </div>
 
@@ -58,8 +109,9 @@
             <div class="card-icon">🌐</div>
             <h3>Passive Threat Intelligence</h3>
             <p>
-                SSRF-safe DNS resolution engine interrogates network infrastructure, validates protocol TLS encryption,
-                flags direct-to-IP droppers, and audits high-risk TLD reputations without executing remote target code.
+                SSRF-safe DNS resolution &amp; HIBP breach integration
+                (<strong id="archHibpSummary" style="color: var(--cyan);">probing sensor...</strong>),
+                auditing protocol TLS encryption and TLD reputation without executing remote code.
             </p>
         </div>
 
@@ -67,8 +119,9 @@
             <div class="card-icon">📋</div>
             <h3>Forensic Audit Trail</h3>
             <p>
-                SQLite-backed indexed ledger preserving URL telemetry, full 20 extracted features, XAI attribution vectors,
-                and threat intelligence metadata with server-side pagination, date filtering, and CSV export.
+                SQLite-backed indexed ledger currently holding
+                <strong id="archDbSummary" style="color: var(--green);">0 user URL logs</strong>
+                with full 20-feature vectors, XAI narratives, and CSV export.
             </p>
         </div>
 
@@ -82,63 +135,155 @@
         </div>
     </div>
 
-    <!-- 20 URL Features Grid -->
+    <!-- 20 URL Features Grid (Live from metrics.json feature_names & Gini importance) -->
     <div class="card slide-up" style="margin-top: 30px;">
-        <div class="card-header">📋 The 20 URL Feature Extraction Pipeline</div>
+        <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+            <span>📋 The 20 URL Feature Extraction Pipeline &amp; Live Weights</span>
+            <span id="archTopFeatureTag" style="font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: var(--cyan);">Top Weight: loading...</span>
+        </div>
         <p style="color: var(--text-secondary); margin-bottom: 16px; font-size: 0.95rem;">
-            Every target URL is parsed into the standard 20-dimensional feature vector in strictly verified order:
+            Every target URL is extracted in verified order and scored by live Random Forest Gini feature weights:
         </p>
-        <div class="features-grid">
-            <div class="feature-tag"><span class="name">1. url_length</span><span class="value">Int</span></div>
-            <div class="feature-tag"><span class="name">2. domain_length</span><span class="value">Int</span></div>
-            <div class="feature-tag"><span class="name">3. path_length</span><span class="value">Int</span></div>
-            <div class="feature-tag"><span class="name">4. num_subdomains</span><span class="value">Int</span></div>
-            <div class="feature-tag"><span class="name">5. num_slashes</span><span class="value">Int</span></div>
-            <div class="feature-tag"><span class="name">6. num_dots</span><span class="value">Int</span></div>
-            <div class="feature-tag"><span class="name">7. num_hyphens</span><span class="value">Int</span></div>
-            <div class="feature-tag"><span class="name">8. num_underscores</span><span class="value">Int</span></div>
-            <div class="feature-tag"><span class="name">9. num_questionmarks</span><span class="value">Int</span></div>
-            <div class="feature-tag"><span class="name">10. num_ampersands</span><span class="value">Int</span></div>
-            <div class="feature-tag"><span class="name">11. num_equals</span><span class="value">Int</span></div>
-            <div class="feature-tag"><span class="name">12. num_at</span><span class="value">Int</span></div>
-            <div class="feature-tag"><span class="name">13. entropy</span><span class="value">Float</span></div>
-            <div class="feature-tag"><span class="name">14. num_digits</span><span class="value">Int</span></div>
-            <div class="feature-tag"><span class="name">15. digit_ratio</span><span class="value">Float</span></div>
-            <div class="feature-tag"><span class="name">16. num_special_chars</span><span class="value">Int</span></div>
-            <div class="feature-tag"><span class="name">17. is_ip</span><span class="value">Binary</span></div>
-            <div class="feature-tag"><span class="name">18. suspicious_keyword_count</span><span class="value">Int</span></div>
-            <div class="feature-tag"><span class="name">19. has_punycode</span><span class="value">Binary</span></div>
-            <div class="feature-tag"><span class="name">20. is_https</span><span class="value">Binary</span></div>
+        <div class="features-grid" id="dynamicFeaturesGrid">
+            <div class="feature-tag"><span class="name">Loading 20 live feature extractors...</span><span class="value">—</span></div>
         </div>
     </div>
 
     <!-- Tech Stack Grid -->
     <div class="card slide-up" style="margin-top: 30px;">
-        <div class="card-header">⚙️ Technology Stack</div>
-        <div class="tech-stack-grid">
-            <div class="tech-tag">🐍 Python 3.12</div>
-            <div class="tech-tag">🌶️ Flask Backend</div>
+        <div class="card-header">⚙️ Live Runtime &amp; Technology Stack</div>
+        <div class="tech-stack-grid" id="dynamicTechStackGrid">
+            <div class="tech-tag" id="tagPythonVer">🐍 Python (loading...)</div>
+            <div class="tech-tag" id="tagFlaskVer">🌶️ Flask Backend</div>
             <div class="tech-tag">🗄️ SQLite Database</div>
-            <div class="tech-tag">🧠 Scikit-Learn</div>
-            <div class="tech-tag">🔬 SHAP TreeExplainer</div>
+            <div class="tech-tag" id="tagSklearnVer">🧠 Scikit-Learn</div>
+            <div class="tech-tag" id="tagShapVer">🔬 SHAP TreeExplainer</div>
             <div class="tech-tag">📊 Plotly.js Telemetry</div>
-            <div class="tech-tag">🌲 Random Forest</div>
+            <div class="tech-tag" id="tagRfTrees">🌲 Random Forest</div>
             <div class="tech-tag">🔮 Isolation Forest</div>
-            <div class="tech-tag">📈 Logistic Regression</div>
-            <div class="tech-tag">🔢 NumPy & Pandas</div>
+            <div class="tech-tag" id="tagLrAuc">📈 Logistic Regression</div>
+            <div class="tech-tag">🔢 NumPy &amp; Pandas</div>
             <div class="tech-tag">🔒 Werkzeug Crypto</div>
-            <div class="tech-tag">💾 Joblib Model Cache</div>
+            <div class="tech-tag" id="tagModelCache">💾 Joblib Model Cache</div>
         </div>
     </div>
 
     <!-- Footer -->
     <div style="text-align: center; padding: 40px 0; margin-top: 30px; border-top: 1px solid var(--border-color);">
-        <p style="color: var(--text-muted); font-family: 'Share Tech Mono', monospace; font-size: 0.85rem;">
+        <p style="color: var(--text-muted); font-family: 'JetBrains Mono', monospace; font-size: 0.85rem;">
             CyberShield v2.0 Enterprise — AI-Driven Threat Intelligence & Malicious URL Classification
         </p>
-        <p style="color: var(--text-muted); font-family: 'Share Tech Mono', monospace; font-size: 0.8rem; margin-top: 6px;">
+        <p style="color: var(--text-muted); font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; margin-top: 6px;">
             Designed for Security Operations Centers (SOC) & Incident Responders.
         </p>
     </div>
 </main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function escapeHtml(str) {
+        if (!str) return '';
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+    }
+
+    async function loadArchitectureLive() {
+        try {
+            const res = await fetch('/api/architecture/live');
+            if (!res.ok) return;
+            const data = await res.json();
+            const rt = data.runtime || {};
+            const live = data.live_telemetry || {};
+            const model = data.model || {};
+            const rf = model.random_forest || {};
+            const lr = model.logistic_regression || {};
+            const hibp = data.hibp || {};
+
+            const rfAcc = rf.accuracy !== undefined ? (rf.accuracy * 100).toFixed(1) + '%' : '—';
+            const rfPrec = rf.precision !== undefined ? (rf.precision * 100).toFixed(1) + '%' : '—';
+            const rfF1 = rf.f1_score !== undefined ? (rf.f1_score * 100).toFixed(1) + '%' : '—';
+            const rfAuc = rf.auc_roc !== undefined ? (rf.auc_roc * 100).toFixed(1) + '%' : '—';
+            const trainN = rf.train_size || 0;
+            const testN = rf.test_size || 0;
+
+            document.getElementById('archRfAccuracy').textContent = rfAcc;
+            document.getElementById('archModelStatusChip').textContent = `AUC ${rfAuc}`;
+            document.getElementById('archCorpusTotal').textContent = `${trainN + testN}`;
+            document.getElementById('archCorpusChip').textContent = `${trainN} TRAIN / ${testN} TEST`;
+            document.getElementById('archUserScans').textContent = live.user_scans ?? 0;
+            document.getElementById('archAnomalyChip').textContent = `${live.anomalies ?? 0} ANOMALIES`;
+            document.getElementById('archAvgRisk').textContent = `${Number(live.avg_risk || 0).toFixed(1)}%`;
+            document.getElementById('archHibpChip').textContent = hibp.configured ? 'HIBP LIVE' : 'HIBP KEY REQ';
+
+            document.getElementById('archLiveHeartbeatText').textContent =
+                `Python ${rt.python_version || '?'} • Flask ${rt.flask_version || '?'} • ${live.user_scans || 0} Your Scans (${live.global_scans || 0} Global) • ${live.email_scans || 0} Email Audits`;
+            document.getElementById('archLastSyncTime').textContent = `Synced ${new Date().toLocaleTimeString()}`;
+
+            document.getElementById('archRfSummary').textContent =
+                `${rfAcc} Accuracy, ${rfPrec} Precision, ${rfF1} F1, ${rfAuc} AUC-ROC (${trainN + testN} URL corpus)`;
+            document.getElementById('archShapVer').textContent = `SHAP v${rt.shap_version || 'active'}`;
+            document.getElementById('archAnomalySummary').textContent =
+                `${live.anomalies || 0} structural outlier${(live.anomalies || 0) === 1 ? '' : 's'} flagged across ${live.user_scans || 0} URLs (Avg Risk ${Number(live.avg_risk || 0).toFixed(1)}%)`;
+            document.getElementById('archHibpSummary').textContent =
+                hibp.configured ? 'HIBP v3 API ACTIVE' : 'HIBP v3 offline (API key not set)';
+            document.getElementById('archDbSummary').textContent =
+                `${live.user_scans || 0} URL scan${(live.user_scans || 0) === 1 ? '' : 's'} (${live.safe || 0} Safe, ${live.suspicious || 0} Suspicious, ${live.malicious || 0} Malicious) & ${live.email_scans || 0} email audits`;
+
+            // Runtime tech stack versions
+            if (rt.python_version) document.getElementById('tagPythonVer').textContent = `🐍 Python ${rt.python_version}`;
+            if (rt.flask_version) document.getElementById('tagFlaskVer').textContent = `🌶️ Flask ${rt.flask_version}`;
+            if (rt.sklearn_version) document.getElementById('tagSklearnVer').textContent = `🧠 Scikit-Learn ${rt.sklearn_version}`;
+            if (rt.shap_version) document.getElementById('tagShapVer').textContent = `🔬 SHAP ${rt.shap_version}`;
+            if (lr.auc_roc !== undefined) document.getElementById('tagLrAuc').textContent = `📈 Logistic Reg (${(lr.auc_roc * 100).toFixed(1)}% AUC)`;
+
+            // Render exact 20 features + Gini weights from metrics.json
+            const featGrid = document.getElementById('dynamicFeaturesGrid');
+            const names = Array.isArray(model.feature_names) ? model.feature_names : [];
+            const imp = model.feature_importance || {};
+            if (featGrid && names.length > 0) {
+                const sortedByImp = [...names].sort((a, b) => (imp[b] || 0) - (imp[a] || 0));
+                const topName = sortedByImp[0];
+                const topPct = ((imp[topName] || 0) * 100).toFixed(1);
+                document.getElementById('archTopFeatureTag').textContent = `Top Weight: ${topName} (${topPct}%)`;
+
+                featGrid.innerHTML = sortedByImp.map((fname, idx) => {
+                    const weightPct = ((imp[fname] || 0) * 100).toFixed(2);
+                    return `<div class="feature-tag" title="Live Random Forest Gini Importance">
+                        <span class="name">${idx + 1}. ${escapeHtml(fname)}</span>
+                        <span class="value">${weightPct}%</span>
+                    </div>`;
+                }).join('');
+            }
+        } catch (err) {
+            console.error('Failed to load live architecture telemetry:', err);
+        }
+    }
+
+    async function retrainModelFromAbout() {
+        const btn = document.getElementById('archRetrainBtn');
+        if (!btn) return;
+        btn.disabled = true;
+        btn.textContent = '⏳ Retraining...';
+        try {
+            const res = await fetch('/api/train', { method: 'POST' });
+            const data = await res.json();
+            if (!res.ok) {
+                showToast(data.error || 'Retraining failed', 'error');
+            } else {
+                showToast('ML Engine retrained and live architecture telemetry refreshed!', 'success');
+                await loadArchitectureLive();
+            }
+        } catch (err) {
+            showToast('Network error during model retraining', 'error');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = '🧠 Retrain Model';
+        }
+    }
+
+    loadArchitectureLive();
+    window.onPortalLiveSync = loadArchitectureLive;
+</script>
 {% endblock %}
